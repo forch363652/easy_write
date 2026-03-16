@@ -1,0 +1,175 @@
+package com.joker.kit.feature.auth.viewmodel
+
+import androidx.lifecycle.viewModelScope
+import com.joker.kit.core.auth.AuthStrictPolicy
+import com.joker.kit.core.base.viewmodel.BaseViewModel
+import com.joker.kit.core.data.repository.AuthRepository
+import com.joker.kit.core.data.repository.AuthStoreRepository
+import com.joker.kit.core.data.repository.UserInfoRepository
+import com.joker.kit.core.data.repository.UserInfoStoreRepository
+import com.joker.kit.core.model.entity.Auth
+import com.joker.kit.core.state.UserState
+import com.joker.kit.core.util.toast.ToastUtils
+import com.joker.kit.navigation.AppNavigator
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+@HiltViewModel
+class SignUpViewModel @Inject constructor(
+    navigator: AppNavigator,
+    userState: UserState,
+    private val authRepository: AuthRepository,
+    private val userInfoRepository: UserInfoRepository,
+    private val authStoreRepository: AuthStoreRepository,
+    private val userInfoStoreRepository: UserInfoStoreRepository
+) : BaseViewModel(
+    navigator = navigator,
+    userState = userState
+) {
+    private val _uiState = MutableStateFlow(SignUpUiState())
+    val uiState: StateFlow<SignUpUiState> = _uiState.asStateFlow()
+
+    fun onAccountChange(value: String) {
+        _uiState.value = _uiState.value.copy(account = value)
+    }
+
+    fun onCodeChange(value: String) {
+        _uiState.value = _uiState.value.copy(code = value)
+    }
+
+    fun onPasswordChange(value: String) {
+        _uiState.value = _uiState.value.copy(password = value)
+    }
+
+    fun sendVerifyCode() {
+        val account = _uiState.value.account.trim()
+        if (account.isBlank()) {
+            ToastUtils.show("请输入邮箱或账号")
+            return
+        }
+        if (_uiState.value.countDownSeconds > 0) {
+            ToastUtils.show("请稍后再试")
+            return
+        }
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isSendingCode = true)
+            runCatching {
+                // 注册验证码 codeType 对齐旧项目 1001
+                val response = authRepository.sendVerifyCodeForSignUp(account).first()
+                val success = AuthStrictPolicy.isSuccess(response.code)
+                if (!success) throw IllegalStateException(safeErrorMessage(response.message, "验证码发送失败"))
+            }.onSuccess {
+                ToastUtils.show("验证码已发送")
+                startCountDown(60)
+            }.onFailure {
+                ToastUtils.show(it.message ?: "验证码发送失败")
+            }
+            _uiState.value = _uiState.value.copy(isSendingCode = false)
+        }
+    }
+
+    fun signUpAndLogin() {
+        val state = _uiState.value
+        val account = state.account.trim()
+        if (account.isBlank()) {
+            ToastUtils.show("账号不能为空")
+            return
+        }
+        if (state.code.isBlank()) {
+            ToastUtils.show("验证码不能为空")
+            return
+        }
+        if (!isStrongPassword(state.password)) {
+            ToastUtils.show("密码需至少8位，且包含字母和数字")
+            return
+        }
+        if (state.isSubmitting) return
+
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isSubmitting = true)
+            runCatching {
+                val signUpResp = authRepository.signUp(account, state.code, state.password).first()
+                val signUpSuccess = AuthStrictPolicy.isSuccess(signUpResp.code)
+                if (!signUpSuccess) throw IllegalStateException(safeErrorMessage(signUpResp.message, "注册失败"))
+
+                val loginResp = authRepository.loginWithDigest(account, state.password).first()
+                val loginSuccess = AuthStrictPolicy.isSuccess(loginResp.code)
+                val auth = loginResp.data
+                if (!loginSuccess) throw IllegalStateException(safeErrorMessage(loginResp.message, "登录失败：账号或密码错误"))
+                val resolvedAuth: Auth
+                val user = if (auth != null && AuthStrictPolicy.hasValidToken(auth.token)) {
+                    resolvedAuth = auth
+                    val userResponse = userInfoRepository.getPersonInfo().first()
+                    if (AuthStrictPolicy.isSuccess(userResponse.code) && userResponse.data != null) {
+                        userResponse.data
+                    } else {
+                        throw IllegalStateException(safeErrorMessage(userResponse.message, "注册后登录失败：获取用户信息失败"))
+                    }
+                } else if (AuthStrictPolicy.isCookieSessionSuccess(loginResp.code, authDataPresent = auth != null)) {
+                    resolvedAuth = Auth(
+                        token = "cookie-session",
+                        refreshToken = "cookie-session",
+                        expire = 60L * 60L * 24L * 365L,
+                        refreshExpire = 60L * 60L * 24L * 365L
+                    )
+                    com.joker.kit.core.model.entity.User(nickName = account)
+                } else {
+                    throw IllegalStateException("登录失败：服务端未返回有效登录凭证")
+                }
+                userState.updateUserState(resolvedAuth, user)
+            }.onSuccess {
+                ToastUtils.show("注册并登录成功")
+                navigateBack()
+            }.onFailure {
+                clearLocalSession()
+                ToastUtils.show(it.message ?: "注册失败")
+            }
+            _uiState.value = _uiState.value.copy(isSubmitting = false)
+        }
+    }
+
+    private fun startCountDown(totalSeconds: Int) {
+        viewModelScope.launch {
+            for (second in totalSeconds downTo 1) {
+                _uiState.value = _uiState.value.copy(countDownSeconds = second)
+                delay(1000)
+            }
+            _uiState.value = _uiState.value.copy(countDownSeconds = 0)
+        }
+    }
+
+    private fun isStrongPassword(password: String): Boolean {
+        if (password.length < 8) return false
+        val hasLetter = password.any { it.isLetter() }
+        val hasDigit = password.any { it.isDigit() }
+        return hasLetter && hasDigit
+    }
+
+    private fun safeErrorMessage(raw: String?, fallback: String): String {
+        val msg = raw?.trim().orEmpty()
+        if (msg.isBlank()) return fallback
+        if (msg.equals("success", ignoreCase = true)) return fallback
+        return msg
+    }
+
+    private suspend fun clearLocalSession() {
+        runCatching { authStoreRepository.clearAuth() }
+        runCatching { userInfoStoreRepository.clearUserInfo() }
+        runCatching { userState.logout() }
+    }
+}
+
+data class SignUpUiState(
+    val account: String = "",
+    val code: String = "",
+    val password: String = "",
+    val countDownSeconds: Int = 0,
+    val isSendingCode: Boolean = false,
+    val isSubmitting: Boolean = false
+)

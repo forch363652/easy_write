@@ -1,0 +1,139 @@
+package com.joker.kit.feature.auth.viewmodel
+
+import androidx.lifecycle.viewModelScope
+import com.joker.kit.core.auth.AuthStrictPolicy
+import com.joker.kit.core.base.viewmodel.BaseViewModel
+import com.joker.kit.core.data.repository.AuthRepository
+import com.joker.kit.core.data.repository.AuthStoreRepository
+import com.joker.kit.core.data.repository.UserInfoRepository
+import com.joker.kit.core.data.repository.UserInfoStoreRepository
+import com.joker.kit.core.model.entity.Auth
+import com.joker.kit.core.state.UserState
+import com.joker.kit.core.util.toast.ToastUtils
+import com.joker.kit.navigation.AppNavigator
+import com.joker.kit.navigation.routes.AuthRoutes
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+/**
+ * 登录页 ViewModel
+ *
+ * @param navigator 导航管理器
+ * @param userState 全局用户状态
+ * @author Joker.X
+ */
+@HiltViewModel
+class LoginViewModel @Inject constructor(
+    navigator: AppNavigator,
+    userState: UserState,
+    private val authRepository: AuthRepository,
+    private val userInfoRepository: UserInfoRepository,
+    private val authStoreRepository: AuthStoreRepository,
+    private val userInfoStoreRepository: UserInfoStoreRepository
+) : BaseViewModel(
+    navigator = navigator,
+    userState = userState
+) {
+    private val _uiState = MutableStateFlow(LoginUiState())
+    val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
+
+    fun onAccountChange(value: String) {
+        _uiState.value = _uiState.value.copy(account = value)
+    }
+
+    fun onPasswordChange(value: String) {
+        _uiState.value = _uiState.value.copy(password = value)
+    }
+
+    fun openForgetPassword() {
+        navigate(AuthRoutes.ForgetPassword)
+    }
+
+    fun openSignUp() {
+        navigate(AuthRoutes.SignUp)
+    }
+
+    /**
+     * 基于旧项目迁移：账号密码登录前先做 SHA-256 摘要，再接当前项目仓库层
+     */
+    fun loginByPassword() {
+        val account = _uiState.value.account.trim()
+        val password = _uiState.value.password
+        if (account.isEmpty()) {
+            ToastUtils.show("用户名不能为空")
+            return
+        }
+        if (password.isEmpty()) {
+            ToastUtils.show("密码不能为空")
+            return
+        }
+        if (_uiState.value.isLoading) return
+
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true)
+            runCatching {
+                val loginResponse = authRepository.loginWithDigest(account, password).first()
+                val isSuccess = AuthStrictPolicy.isSuccess(loginResponse.code)
+                val auth = loginResponse.data
+                if (!isSuccess) {
+                    throw IllegalStateException(safeErrorMessage(loginResponse.message, "登录失败：账号或密码错误"))
+                }
+                val resolvedAuth: Auth
+                val user = if (auth != null && AuthStrictPolicy.hasValidToken(auth.token)) {
+                    resolvedAuth = auth
+                    val userResponse = userInfoRepository.getPersonInfo().first()
+                    if (AuthStrictPolicy.isSuccess(userResponse.code) && userResponse.data != null) {
+                        userResponse.data
+                    } else {
+                        throw IllegalStateException(safeErrorMessage(userResponse.message, "登录失败：获取用户信息失败"))
+                    }
+                } else if (AuthStrictPolicy.isCookieSessionSuccess(loginResponse.code, authDataPresent = auth != null)) {
+                    // Cookie 会话模式：旧后端返回 data=null，但 Set-Cookie 已建立会话
+                    resolvedAuth = Auth(
+                        token = "cookie-session",
+                        refreshToken = "cookie-session",
+                        expire = 60L * 60L * 24L * 365L,
+                        refreshExpire = 60L * 60L * 24L * 365L
+                    )
+                    com.joker.kit.core.model.entity.User(nickName = account)
+                } else {
+                    throw IllegalStateException("登录失败：服务端未返回有效登录凭证")
+                }
+
+                userState.updateUserState(resolvedAuth, user)
+            }.onSuccess {
+                ToastUtils.show("登录成功")
+                _uiState.value = _uiState.value.copy(password = "")
+                navigateBack()
+            }.onFailure {
+                clearLocalSession()
+                ToastUtils.show(it.message ?: "登录失败")
+            }
+            _uiState.value = _uiState.value.copy(isLoading = false)
+        }
+    }
+
+    private fun safeErrorMessage(raw: String?, fallback: String): String {
+        val msg = raw?.trim().orEmpty()
+        if (msg.isBlank()) return fallback
+        if (msg.equals("success", ignoreCase = true)) return fallback
+        return msg
+    }
+
+    private suspend fun clearLocalSession() {
+        runCatching { authStoreRepository.clearAuth() }
+        runCatching { userInfoStoreRepository.clearUserInfo() }
+        runCatching { userState.logout() }
+    }
+}
+
+data class LoginUiState(
+    val account: String = "",
+    val password: String = "",
+    val isLoading: Boolean = false
+)

@@ -1,0 +1,27 @@
+<resources>
+    <string name="app_name">AndroidProject-Compose</string>
+
+    <!-- Empty States -->
+    <string name="empty_cart_btn">去逛逛</string>
+    <string name="empty_data">暂无数据</string>
+    <string name="empty_data_subtitle">暂时没有相关内容</string>
+    <string name="empty_error">加载失败</string>
+    <string name="empty_error_subtitle">页面加载出现了问题</string>
+    <string name="empty_network">网络连接失败</string>
+    <string name="empty_network_subtitle">请检查网络连接后重试</string>
+    <string name="click_retry">重新加载</string>
+
+    <!-- Loading States -->
+    <string name="loading">加载中…</string>
+    <string name="load_more_pull">上拉加载更多</string>
+    <string name="load_more_loading">正在加载…</string>
+    <string name="load_more_success">加载成功</string>
+    <string name="load_more_error">加载失败</string>
+    <string name="load_more_error_retry">加载失败，点击重试</string>
+    <string name="load_more_no_more">没有更多了</string>
+    <string name="refresh_pull_down">下拉刷新</string>
+    <string name="refresh_release">松开刷新</string>
+    <string name="refresh_refreshing">刷新中…</string>
+    <string name="refresh_complete">刷新完成</string>
+    <string name="text_import_invoices_automatically_desc">自动导入账单服务</string>
+</resources>

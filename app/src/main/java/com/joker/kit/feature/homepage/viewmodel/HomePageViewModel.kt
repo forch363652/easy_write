@@ -1,0 +1,259 @@
+package com.joker.kit.feature.homepage.viewmodel
+
+import androidx.lifecycle.viewModelScope
+import androidx.paging.PagingData
+import androidx.paging.cachedIn
+import com.joker.kit.core.base.viewmodel.BaseViewModel
+import com.joker.kit.core.data.repository.BillRepository
+import com.joker.kit.core.data.repository.BillUserRepository
+import com.joker.kit.core.model.entity.Bill
+import com.joker.kit.core.model.entity.BillUser
+import com.joker.kit.core.state.UserState
+import com.joker.kit.core.util.toast.ToastUtils
+import com.joker.kit.feature.bill.Categories
+import com.joker.kit.navigation.AppNavigator
+import dagger.hilt.android.lifecycle.HiltViewModel
+import java.math.BigDecimal
+import java.time.LocalDate
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+@HiltViewModel
+@OptIn(ExperimentalCoroutinesApi::class)
+class HomePageViewModel @Inject constructor(
+    navigator: AppNavigator,
+    userState: UserState,
+    private val billRepository: BillRepository,
+    private val billUserRepository: BillUserRepository
+) : BaseViewModel(
+    navigator = navigator,
+    userState = userState
+) {
+    private val _uiState = MutableStateFlow(HomePageUiState())
+    val uiState: StateFlow<HomePageUiState> = _uiState.asStateFlow()
+
+    private val filters = uiState
+        .map { it.filters }
+        .distinctUntilChanged()
+
+    val pagingBills: Flow<PagingData<Bill>> = filters
+        .flatMapLatest { filter ->
+            billRepository.getPagingData(
+                startDate = filter.startDate,
+                endDate = filter.endDate,
+                category = filter.category,
+                type = filter.type,
+                onlyUnsynced = filter.onlyUnsynced
+            )
+        }
+        .cachedIn(viewModelScope)
+
+    val totalOutAmount: StateFlow<BigDecimal> = filters
+        .flatMapLatest { filter ->
+            billRepository.getTotalAmountFlow(
+                startDate = filter.startDate,
+                endDate = filter.endDate,
+                category = if (filter.type == Bill.TYPE_OUT || filter.type == null) filter.category else "__none__",
+                type = Bill.TYPE_OUT
+            )
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BigDecimal.ZERO)
+
+    val totalInAmount: StateFlow<BigDecimal> = filters
+        .flatMapLatest { filter ->
+            billRepository.getTotalAmountFlow(
+                startDate = filter.startDate,
+                endDate = filter.endDate,
+                category = if (filter.type == Bill.TYPE_IN || filter.type == null) filter.category else "__none__",
+                type = Bill.TYPE_IN
+            )
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BigDecimal.ZERO)
+
+    init {
+        refreshActiveUser()
+        syncMaxDate()
+        refreshCategories()
+    }
+
+    fun onTypeChanged(type: String?) {
+        _uiState.value = _uiState.value.copy(
+            filters = _uiState.value.filters.copy(type = type, category = null)
+        )
+        refreshCategories()
+    }
+
+    fun onCategoryChanged(category: String?) {
+        _uiState.value = _uiState.value.copy(
+            filters = _uiState.value.filters.copy(category = category)
+        )
+    }
+
+    fun toggleOnlyUnsynced() {
+        val current = _uiState.value.filters.onlyUnsynced
+        _uiState.value = _uiState.value.copy(
+            filters = _uiState.value.filters.copy(onlyUnsynced = !current)
+        )
+    }
+
+    fun onStartDateChanged(date: LocalDate?) {
+        _uiState.value = _uiState.value.copy(
+            filters = _uiState.value.filters.copy(startDate = date)
+        )
+    }
+
+    fun onEndDateChanged(date: LocalDate) {
+        _uiState.value = _uiState.value.copy(
+            filters = _uiState.value.filters.copy(endDate = date)
+        )
+    }
+
+    fun setRecentSevenDays() {
+        val end = LocalDate.now()
+        _uiState.value = _uiState.value.copy(
+            filters = _uiState.value.filters.copy(
+                startDate = end.minusDays(6),
+                endDate = end
+            )
+        )
+    }
+
+    fun clearDateRange() {
+        _uiState.value = _uiState.value.copy(
+            filters = _uiState.value.filters.copy(
+                startDate = null,
+                endDate = LocalDate.now()
+            )
+        )
+    }
+
+    fun deleteBill(bill: Bill) {
+        viewModelScope.launch {
+            runCatching {
+                billRepository.deleteBill(bill)
+            }.onSuccess {
+                ToastUtils.showSuccess("删除成功")
+            }.onFailure {
+                ToastUtils.showError("删除失败: ${it.message}")
+            }
+        }
+    }
+
+    suspend fun updateBill(bill: Bill): Int {
+        return billRepository.updateBill(bill)
+    }
+
+    fun updateBillWithFeedback(bill: Bill) {
+        viewModelScope.launch {
+            runCatching {
+                billRepository.updateBill(bill)
+            }.onSuccess {
+                ToastUtils.showSuccess("更新成功")
+            }.onFailure {
+                ToastUtils.showError("更新失败: ${it.message}")
+            }
+        }
+    }
+
+    suspend fun getAllCategoryGroups(): Categories {
+        val outList = billRepository.getAllCategories(Bill.TYPE_OUT)
+        val inList = billRepository.getAllCategories(Bill.TYPE_IN)
+        return Categories(outList = outList, inList = inList)
+    }
+
+    fun addSampleBill() {
+        viewModelScope.launch {
+            val activeUser = billUserRepository.getOrCreateActiveUser()
+            val now = LocalDate.now()
+            val bill = Bill(
+                username = activeUser.username,
+                amount = BigDecimal("23.50"),
+                comment = "示例账单",
+                datetime = now.atStartOfDay(),
+                date = now,
+                category = "餐饮",
+                transactionPartner = "演示商户",
+                name = "午餐",
+                type = Bill.TYPE_OUT,
+                isSynced = null
+            )
+            runCatching {
+                billRepository.insertBill(bill)
+            }.onSuccess {
+                ToastUtils.showSuccess("已新增示例账单")
+            }.onFailure {
+                ToastUtils.showError("新增失败: ${it.message}")
+            }
+            refreshActiveUser()
+        }
+    }
+
+    fun syncBills() {
+        viewModelScope.launch {
+            if (!userState.isLoggedIn.value) {
+                ToastUtils.showWarning("请先登录后再同步账单")
+                return@launch
+            }
+            runCatching {
+                billRepository.syncBills()
+            }.onSuccess {
+                syncMaxDate()
+                refreshCategories()
+                refreshActiveUser()
+                ToastUtils.showSuccess("账单已同步")
+            }.onFailure {
+                ToastUtils.showError("同步失败: ${it.message}")
+            }
+        }
+    }
+
+    private fun syncMaxDate() {
+        viewModelScope.launch {
+            val maxDate = billRepository.getMaxDate() ?: return@launch
+            val current = _uiState.value.filters.endDate
+            if (maxDate.isAfter(current)) {
+                _uiState.value = _uiState.value.copy(
+                    filters = _uiState.value.filters.copy(endDate = maxDate)
+                )
+            }
+        }
+    }
+
+    private fun refreshCategories() {
+        viewModelScope.launch {
+            val currentType = _uiState.value.filters.type
+            val categories = billRepository.getAllCategories(currentType)
+            _uiState.value = _uiState.value.copy(categories = categories)
+        }
+    }
+
+    private fun refreshActiveUser() {
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(activeUser = billUserRepository.getActiveUser())
+        }
+    }
+}
+
+data class HomeFilters(
+    val startDate: LocalDate? = null,
+    val endDate: LocalDate = LocalDate.now(),
+    val category: String? = null,
+    val type: String? = null,
+    val onlyUnsynced: Boolean = false
+)
+
+data class HomePageUiState(
+    val filters: HomeFilters = HomeFilters(),
+    val categories: List<String> = emptyList(),
+    val activeUser: BillUser? = null
+)
