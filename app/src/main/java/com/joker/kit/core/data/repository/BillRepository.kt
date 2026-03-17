@@ -7,6 +7,7 @@ import java.math.BigDecimal
 import java.time.LocalDate
 
 interface BillRepository {
+    suspend fun saveBillAndUpload(bill: Bill): BillSaveResult
     suspend fun syncBills()
     suspend fun syncPendingBills()
 
@@ -38,7 +39,7 @@ interface BillRepository {
     suspend fun getAllCategories(type: String? = null): List<String>
     suspend fun insertBill(bill: Bill)
     suspend fun insertBillList(bills: List<Bill>)
-    suspend fun updateBill(bill: Bill): Int
+    suspend fun updateBill(bill: Bill): BillSaveResult
     suspend fun replaceByUsername(username: String, bills: List<Bill>)
     suspend fun deleteBill(bill: Bill)
     suspend fun getMaxDate(): LocalDate?

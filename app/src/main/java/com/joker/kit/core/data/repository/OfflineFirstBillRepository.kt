@@ -20,6 +20,8 @@ import kotlinx.coroutines.flow.map
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneId
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -30,6 +32,65 @@ class OfflineFirstBillRepository @Inject constructor(
     private val billUserRepository: BillUserRepository,
     private val userState: UserState
 ) : BillRepository {
+    private val systemZoneId = ZoneId.systemDefault()
+
+    override suspend fun saveBillAndUpload(bill: Bill): BillSaveResult {
+        if (bill.amount < BigDecimal.ZERO) {
+            throw IllegalStateException("金额不能为负数")
+        }
+
+        val activeUser = resolveActiveUser()
+        val now = LocalDateTime.now()
+        val thirdPartyId = bill.thirdPartyId?.takeIf { it.isNotBlank() } ?: buildLocalThirdPartyId(now)
+        val localDraft = bill.copy(
+            username = activeUser.username,
+            thirdPartyId = thirdPartyId,
+            isSynced = false,
+            createdAt = bill.createdAt ?: now,
+            updatedAt = now
+        )
+
+        val localId = billLocalDataSource.insertBillAndReturnId(localDraft.toEntity()).toInt()
+        if (!userState.isLoggedIn.value) {
+            return BillSaveResult(
+                localSaved = true,
+                remoteUploaded = false,
+                pendingSync = true
+            )
+        }
+
+        val uploadResp = runCatching { billNetworkDataSource.addBill(localDraft.copy(localId = localId)) }.getOrNull()
+        val remote = if (uploadResp != null && AuthStrictPolicy.isSuccess(uploadResp.code)) {
+            uploadResp.data?.firstOrNull()
+        } else {
+            null
+        }
+
+        return if (remote != null) {
+            billLocalDataSource.update(
+                localDraft.copy(
+                    localId = localId,
+                    cloudId = remote.id,
+                    thirdPartyId = remote.thirdPartyId?.takeIf { it.isNotBlank() } ?: thirdPartyId,
+                    imagesComment = remote.imagesComment,
+                    isSynced = true,
+                    updatedAt = LocalDateTime.now()
+                ).toEntity()
+            )
+            BillSaveResult(
+                localSaved = true,
+                remoteUploaded = true,
+                pendingSync = false
+            )
+        } else {
+            BillSaveResult(
+                localSaved = true,
+                remoteUploaded = false,
+                pendingSync = true
+            )
+        }
+    }
+
     override suspend fun syncPendingBills() {
         if (!userState.isLoggedIn.value) {
             throw IllegalStateException("当前未登录，无法补传待同步账单")
@@ -49,7 +110,13 @@ class OfflineFirstBillRepository @Inject constructor(
                 }
 
                 bill.cloudId <= 0L -> {
-                    val addResp = runCatching { billNetworkDataSource.addBill(bill) }.getOrNull()
+                    val normalizedBill = bill.copy(
+                        thirdPartyId = bill.thirdPartyId?.takeIf { it.isNotBlank() } ?: buildLocalThirdPartyId(LocalDateTime.now()),
+                        updatedAt = LocalDateTime.now(),
+                        isSynced = false
+                    )
+                    billLocalDataSource.update(normalizedBill.toEntity())
+                    val addResp = runCatching { billNetworkDataSource.addBill(normalizedBill) }.getOrNull()
                     val remote = if (addResp != null && AuthStrictPolicy.isSuccess(addResp.code)) {
                         addResp.data?.firstOrNull()
                     } else {
@@ -57,7 +124,7 @@ class OfflineFirstBillRepository @Inject constructor(
                     }
                     if (remote != null) {
                         billLocalDataSource.update(
-                            bill.copy(
+                            normalizedBill.copy(
                                 cloudId = remote.id,
                                 thirdPartyId = remote.thirdPartyId,
                                 imagesComment = remote.imagesComment,
@@ -176,32 +243,7 @@ class OfflineFirstBillRepository @Inject constructor(
     }
 
     override suspend fun insertBill(bill: Bill) {
-        if (bill.amount < BigDecimal.ZERO) {
-            throw IllegalStateException("金额不能为负数")
-        }
-        val activeUser = resolveActiveUser()
-        val localBill = bill.copy(username = activeUser.username, isSynced = false)
-        if (!userState.isLoggedIn.value) {
-            billLocalDataSource.insertBill(localBill.toEntity())
-            return
-        }
-        val resp = runCatching { billNetworkDataSource.addBill(localBill) }.getOrNull()
-        if (resp != null && AuthStrictPolicy.isSuccess(resp.code)) {
-            val remoteBill = resp.data?.firstOrNull()
-            val merged = if (remoteBill != null) {
-                localBill.copy(
-                    cloudId = remoteBill.id,
-                    thirdPartyId = remoteBill.thirdPartyId,
-                    imagesComment = remoteBill.imagesComment,
-                    isSynced = true
-                )
-            } else {
-                localBill.copy(isSynced = true)
-            }
-            billLocalDataSource.insertBill(merged.toEntity())
-        } else {
-            billLocalDataSource.insertBill(localBill.toEntity())
-        }
+        saveBillAndUpload(bill)
     }
 
     override suspend fun insertBillList(bills: List<Bill>) {
@@ -236,36 +278,60 @@ class OfflineFirstBillRepository @Inject constructor(
         }
     }
 
-    override suspend fun updateBill(bill: Bill): Int {
+    override suspend fun updateBill(bill: Bill): BillSaveResult {
         if (bill.amount < BigDecimal.ZERO) {
             throw IllegalStateException("金额不能为负数")
         }
         if (!userState.isLoggedIn.value) {
-            return billLocalDataSource.update(bill.copy(isSynced = false).toEntity())
+            val localDraft = bill.copy(
+                isSynced = false,
+                thirdPartyId = bill.thirdPartyId?.takeIf { it.isNotBlank() } ?: buildLocalThirdPartyId(LocalDateTime.now()),
+                updatedAt = LocalDateTime.now()
+            )
+            val affected = billLocalDataSource.update(localDraft.toEntity())
+            return BillSaveResult(
+                localSaved = affected > 0,
+                remoteUploaded = false,
+                pendingSync = true
+            )
         }
         if (bill.cloudId <= 0L) {
-            // 本地账单尚未绑定云端ID：登录态下先尝试走新增接口补齐云端主键，再更新本地。
-            val addResp = runCatching { billNetworkDataSource.addBill(bill) }.getOrNull()
+            // 本地账单尚未绑定云端ID：先确保本地落盘，再尝试新增到云端补齐主键。
+            val pendingBill = bill.copy(
+                thirdPartyId = bill.thirdPartyId?.takeIf { it.isNotBlank() } ?: buildLocalThirdPartyId(LocalDateTime.now()),
+                isSynced = false,
+                updatedAt = LocalDateTime.now()
+            )
+            val affected = billLocalDataSource.update(pendingBill.toEntity())
+            val addResp = runCatching { billNetworkDataSource.addBill(pendingBill) }.getOrNull()
             val addedRemote = if (addResp != null && AuthStrictPolicy.isSuccess(addResp.code)) {
                 addResp.data?.firstOrNull()
             } else {
                 null
             }
             val merged = if (addedRemote != null) {
-                bill.copy(
+                pendingBill.copy(
                     cloudId = addedRemote.id,
                     thirdPartyId = addedRemote.thirdPartyId,
                     imagesComment = addedRemote.imagesComment,
                     isSynced = true
                 )
             } else {
-                bill.copy(isSynced = false)
+                pendingBill
             }
-            val affected = billLocalDataSource.update(merged.toEntity())
-            if (addedRemote == null) {
-                throw IllegalStateException("本地已更新，云端同步失败（未获取远端ID）")
+            if (addedRemote != null) {
+                billLocalDataSource.update(merged.toEntity())
+                return BillSaveResult(
+                    localSaved = affected > 0,
+                    remoteUploaded = true,
+                    pendingSync = false
+                )
             }
-            return affected
+            return BillSaveResult(
+                localSaved = affected > 0,
+                remoteUploaded = false,
+                pendingSync = true
+            )
         }
 
         val resp = runCatching { billNetworkDataSource.updateBill(bill) }.getOrNull()
@@ -282,13 +348,17 @@ class OfflineFirstBillRepository @Inject constructor(
                 isSynced = true
             )
         } else {
-            bill.copy(isSynced = false)
+            bill.copy(
+                isSynced = false,
+                updatedAt = LocalDateTime.now()
+            )
         }
         val affected = billLocalDataSource.update(merged.toEntity())
-        if (remote == null) {
-            throw IllegalStateException("本地已更新，云端更新失败")
-        }
-        return affected
+        return BillSaveResult(
+            localSaved = affected > 0,
+            remoteUploaded = remote != null,
+            pendingSync = remote == null
+        )
     }
 
     override suspend fun replaceByUsername(username: String, bills: List<Bill>) {
@@ -335,5 +405,10 @@ class OfflineFirstBillRepository @Inject constructor(
         if (!user?.phone.isNullOrBlank()) return user?.phone.orEmpty()
         if (!user?.nickName.isNullOrBlank()) return user?.nickName.orEmpty()
         return "app_user"
+    }
+
+    private fun buildLocalThirdPartyId(now: LocalDateTime): String {
+        val millis = now.atZone(systemZoneId).toInstant().toEpochMilli()
+        return "local_${millis}_${UUID.randomUUID().toString().take(8)}"
     }
 }

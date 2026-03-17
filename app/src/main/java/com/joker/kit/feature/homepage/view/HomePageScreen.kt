@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -53,7 +54,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -74,6 +74,7 @@ import com.joker.kit.feature.bill.BillEditDialog
 import com.joker.kit.feature.bill.Categories
 import com.joker.kit.feature.bill.CategoryPickerDialog
 import com.joker.kit.feature.bill.getEditableState
+import com.joker.kit.feature.homepage.view.component.HomeSummaryHeader
 import com.joker.kit.feature.homepage.viewmodel.HomePageUiState
 import com.joker.kit.feature.homepage.viewmodel.HomePageViewModel
 import com.leinardi.android.speeddial.compose.FabWithLabel
@@ -109,7 +110,8 @@ internal fun HomePageRoute(
         onEndDateChanged = viewModel::onEndDateChanged,
         onSetRecentSevenDays = viewModel::setRecentSevenDays,
         onClearDateRange = viewModel::clearDateRange,
-        onAddSampleBill = viewModel::addSampleBill,
+        onManualAdd = viewModel::openManualAdd,
+        onSmartAdd = viewModel::openSmartAdd,
         onDeleteBill = viewModel::deleteBill,
         onUpdateBill = viewModel::updateBillWithFeedback,
         onSync = viewModel::syncBills,
@@ -132,7 +134,8 @@ internal fun HomePageScreen(
     onEndDateChanged: (LocalDate) -> Unit = {},
     onSetRecentSevenDays: () -> Unit = {},
     onClearDateRange: () -> Unit = {},
-    onAddSampleBill: () -> Unit = {},
+    onManualAdd: () -> Unit = {},
+    onSmartAdd: () -> Unit = {},
     onDeleteBill: (Bill) -> Unit = {},
     onUpdateBill: (Bill) -> Unit = {},
     onSync: () -> Unit = {},
@@ -215,12 +218,13 @@ internal fun HomePageScreen(
                 speedDialState = speedDialState,
                 onSpeedDialStateChange = { speedDialState = it },
                 onOverlayVisible = { overlayVisible = it },
-                onManualAdd = onAddSampleBill
+                onManualAdd = onManualAdd,
+                onSmartAdd = onSmartAdd
             )
         }
     ) { innerPadding ->
         Column(modifier = Modifier.fillMaxSize()) {
-            HeaderSection(
+            HomeSummaryHeader(
                 topPadding = innerPadding.calculateTopPadding(),
                 totalOut = totalOut,
                 totalIn = totalIn
@@ -256,7 +260,8 @@ private fun HomeFabMinimal(
     speedDialState: SpeedDialState,
     onSpeedDialStateChange: (SpeedDialState) -> Unit,
     onOverlayVisible: (Boolean) -> Unit,
-    onManualAdd: () -> Unit
+    onManualAdd: () -> Unit,
+    onSmartAdd: () -> Unit
 ) {
     fun collapseMenu() {
         onOverlayVisible(false)
@@ -338,7 +343,7 @@ private fun HomeFabMinimal(
             FabWithLabel(
                 onClick = {
                     collapseMenu()
-                    ToastUtils.showWarning("智能添加待接入")
+                    onSmartAdd()
                 },
                 labelContent = { Text("智能添加") },
                 labelBorder = AssistChipDefaults.assistChipBorder(
@@ -347,48 +352,6 @@ private fun HomeFabMinimal(
                 )
             ) {
                 Icon(painterResource(id = R.drawable.ai), contentDescription = null)
-            }
-        }
-    }
-}
-
-@Composable
-private fun HeaderSection(
-    topPadding: androidx.compose.ui.unit.Dp,
-    totalOut: BigDecimal,
-    totalIn: BigDecimal
-) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(152.dp)
-    ) {
-        Image(
-            painter = painterResource(id = R.drawable.bill_background),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = topPadding + 12.dp, start = 28.dp, end = 28.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("总支出", color = MaterialTheme.colorScheme.onPrimary)
-                Text(
-                    "￥${"%.2f".format(totalOut)}",
-                    color = MaterialTheme.colorScheme.onPrimary
-                )
-            }
-            Text("|", color = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.padding(horizontal = 8.dp))
-            Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("总收入", color = MaterialTheme.colorScheme.onPrimary)
-                Text(
-                    "￥${"%.2f".format(totalIn)}",
-                    color = MaterialTheme.colorScheme.onPrimary
-                )
             }
         }
     }
@@ -417,12 +380,12 @@ private fun DateTimeSelect(
                 text = dateText,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Normal,
-                color = Color(0xFFFFBB51)
+                color = MaterialTheme.colorScheme.primary
             )
             Icon(
                 imageVector = Icons.Default.ExpandMore,
                 contentDescription = null,
-                tint = Color(0xFFFFBB51)
+                tint = MaterialTheme.colorScheme.primary
             )
         }
     }
@@ -448,7 +411,7 @@ private fun DateAndTypeSection(
             defaultDisplay = "开始日期",
             onDateChange = { onStartDateChanged(it) }
         )
-        Text(" -> ", color = Color(0xFFFFBB51), fontWeight = FontWeight.Bold)
+        Text(" -> ", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
         DateTimeSelect(
             date = endDate,
             defaultDisplay = "结束日期",
@@ -465,49 +428,57 @@ private fun BillList(
     onUpdateBill: (Bill) -> Unit
 ) {
     val billCount = bills?.itemCount ?: 0
-    when {
-        isLoading -> {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
-            }
-        }
+    val listBackgroundColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f)
 
-        billCount == 0 -> {
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.empty),
-                    contentDescription = "暂无数据",
-                    modifier = Modifier.size(84.dp)
-                )
-                Spacer(modifier = Modifier.height(18.dp))
-                Text("暂无数据, 快去添加吧！", style = MaterialTheme.typography.titleMedium)
-            }
-        }
-
-        else -> {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 16.dp),
-                contentPadding = PaddingValues(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                items(billCount) { index ->
-                    val bill = bills?.get(index) ?: return@items
-                    BillItem(
-                        bill = bill,
-                        onDeleteBill = onDeleteBill,
-                        onUpdateBill = onUpdateBill
-                    )
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(listBackgroundColor)
+    ) {
+        when {
+            isLoading -> {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
                 }
-                if (bills?.loadState?.append is LoadState.Loading) {
-                    item {
-                        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(modifier = Modifier.padding(vertical = 12.dp))
+            }
+
+            billCount == 0 -> {
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.empty),
+                        contentDescription = "暂无数据",
+                        modifier = Modifier.size(84.dp)
+                    )
+                    Spacer(modifier = Modifier.height(18.dp))
+                    Text("暂无数据, 快去添加吧！", style = MaterialTheme.typography.titleMedium)
+                }
+            }
+
+            else -> {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 16.dp),
+                    contentPadding = PaddingValues(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    items(billCount) { index ->
+                        val bill = bills?.get(index) ?: return@items
+                        BillItem(
+                            bill = bill,
+                            onDeleteBill = onDeleteBill,
+                            onUpdateBill = onUpdateBill
+                        )
+                    }
+                    if (bills?.loadState?.append is LoadState.Loading) {
+                        item {
+                            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                CircularProgressIndicator(modifier = Modifier.padding(vertical = 12.dp))
+                            }
                         }
                     }
                 }
@@ -577,7 +548,10 @@ private fun BillItem(
                 editableState = bill.getEditableState()
                 showEditDialog = true
             },
-        shape = RoundedCornerShape(10.dp)
+        shape = RoundedCornerShape(10.dp),
+        colors = CardDefaults.elevatedCardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant
+        )
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -589,10 +563,10 @@ private fun BillItem(
                         Text(
                             text = "待同步",
                             style = MaterialTheme.typography.labelSmall,
-                            color = Color(0xFF9A6700),
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
                             modifier = Modifier
                                 .background(
-                                    color = Color(0xFFFFF3E0),
+                                    color = MaterialTheme.colorScheme.secondaryContainer,
                                     shape = RoundedCornerShape(12.dp)
                                 )
                                 .padding(horizontal = 8.dp, vertical = 2.dp)

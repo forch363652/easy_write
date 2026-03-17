@@ -13,7 +13,9 @@ import com.joker.kit.feature.aboutme.navigation.aboutMeGraph
 import com.joker.kit.feature.auth.navigation.authGraph
 import com.joker.kit.feature.demo.navigation.demoGraph
 import com.joker.kit.feature.main.navigation.mainGraph
+import com.joker.kit.feature.manualadd.navigation.manualAddGraph
 import com.joker.kit.feature.profile.navigation.profileGraph
+import com.joker.kit.feature.smartadd.navigation.smartAddGraph
 import com.joker.kit.feature.user.navigation.userGraph
 import com.joker.kit.navigation.routes.MainRoutes
 import kotlinx.coroutines.flow.collectLatest
@@ -83,6 +85,8 @@ fun AppNavHost(
             userGraph(navController, this@SharedTransitionLayout)
             aboutMeGraph(navController, this@SharedTransitionLayout)
             profileGraph(navController, this@SharedTransitionLayout)
+            smartAddGraph(this@SharedTransitionLayout)
+            manualAddGraph(this@SharedTransitionLayout)
         }
     }
 }

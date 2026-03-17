@@ -138,8 +138,8 @@ private fun MainScreenContent(
                     navController = navController
                 )
                 MainTab.HomePage -> HomePageRoute()
-                MainTab.Statistics -> Unit
-                MainTab.Find -> Unit
+                MainTab.Statistics -> StatisticsRoute()
+                MainTab.Find -> FindRoute()
                 MainTab.Mine -> ProfileRoute(
                     showBackIcon = false,
                     onBackClick = {}

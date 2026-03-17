@@ -182,6 +182,9 @@ interface BillDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(bill: BillEntity)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAndReturnId(bill: BillEntity): Long
+
     @Delete
     suspend fun delete(bill: BillEntity): Int
 

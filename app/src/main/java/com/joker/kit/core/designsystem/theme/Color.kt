@@ -1,5 +1,6 @@
 package com.joker.kit.core.designsystem.theme
 
+import androidx.compose.runtime.Stable
 import androidx.compose.ui.graphics.Color
 
 
@@ -9,22 +10,37 @@ import androidx.compose.ui.graphics.Color
  */
 
 /**
- * 品牌主色（普通模式）：#465CFF
+ * 品牌主色（普通模式）：#FFBB51
  * 场景：菜单栏、主要按钮、突出文字
  */
-val PrimaryLight = Color(0xFF465CFF)
+val PrimaryLight = Color(0xFFFFBB51)
 
 /**
- * 品牌主色（暗黑模式）：#466CFF
+ * 品牌主色（暗黑模式）：#FFBB51
  * 场景：暗黑主题下的菜单栏、主要按钮、突出文字
  */
-val PrimaryDark = Color(0xFF466CFF)
+val PrimaryDark = Color(0xFFFFBB51)
 
 /**
  * 品牌主色
  * 暂时和亮色模式一致可自行修改
  */
 val Primary = PrimaryLight
+
+/**
+ * 主色容器（浅色）：#FFD180
+ */
+val PrimaryContainerLight = Color(0xFFFFD180)
+
+/**
+ * 次级容器（浅色）：#F5CA80
+ */
+val SecondaryContainerLight = Color(0xFFF5CA80)
+
+/**
+ * 收入强调色（浅色）：#1976D2
+ */
+val IncomeTertiaryLight = Color(0xFF1976D2)
 
 // 辅助色
 /**
@@ -143,7 +159,7 @@ val TextQuaternaryDark = Color(0xFF5E5E5E) // 深色模式下的四级文字
  * 浅色模式下页面背景色：#F1F4FA
  * 适用场景：应用整体背景、页面底色
  */
-val BgGreyLight = Color(0xFFF1F4FA) // 页面背景底色
+val BgGreyLight = Color(0xFFFFFFFF) // 页面背景底色（改为白色，更贴近橙黄主题）
 
 /**
  * 浅色模式下白色背景：#FFFFFF
@@ -152,10 +168,10 @@ val BgGreyLight = Color(0xFFF1F4FA) // 页面背景底色
 val BgWhiteLight = Color(0xFFFFFFFF) // 白色背景
 
 /**
- * 浅色模式下内容模块背景色：#F8F8F8
- * 适用场景：次级内容区域、列表项底色
+ * 浅色模式下内容模块背景色：#FFF9EC
+ * 适用场景：次级内容区域、账单卡片底色
  */
-val BgContentLight = Color(0xFFF8F8F8) // 内容模块底色
+val BgContentLight = Color(0xFFFFF9EC) // 内容模块底色（更贴近旧版账单卡片米白）
 
 /**
  * 浅色模式下红色背景：#FF2B2B（5%透明度）
@@ -304,3 +320,30 @@ val GradientRedStart = Color(0xFFFD8C8C) // 红色渐变起点
  * 适用场景：与红色渐变起点配合使用，用于警告类渐变效果
  */
 val GradientRedEnd = Color(0xFFFF2B2B) // 红色渐变终点
+
+/**
+ * 兼容旧页面命名：浅色背景（白）
+ */
+val backgroundYellow = Color(0xFFFFFFFF)
+
+/**
+ * 饼图调色板
+ */
+@Stable
+val PieChartColors = listOf(
+    Color(0xFFFFA374),
+    Color(0xFFE040FB),
+    Color(0xFF536DFE),
+    Color(0xFF40C4FF),
+    Color(0xFF64FFDA),
+    Color(0xFFB2FF59),
+    Color(0xFFFFFF00),
+    Color(0xFFFF9800),
+    Color(0xFF9C27B0),
+    Color(0xFF3F51B5),
+    Color(0xFF03A9F4),
+    Color(0xFF00BCD4),
+    Color(0xFF4CAF50),
+    Color(0xFFCDDC39),
+    Color(0xFFFFEB3B)
+)

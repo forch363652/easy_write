@@ -20,6 +20,7 @@ import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
+import javax.inject.Named
 
 /**
  * 网络模块
@@ -36,6 +37,7 @@ object NetworkModule {
 
 
     private const val BASE_URL = BuildConfig.BASE_URL
+    private const val DEFAULT_OPENAI_BASE_URL = "https://api.openai.com/"
 
     /**
      * 提供JSON序列化配置
@@ -114,6 +116,52 @@ object NetworkModule {
         val contentType = "application/json".toMediaType()
         return Retrofit.Builder()
             .baseUrl(BASE_URL)
+            .client(okHttpClient)
+            .addConverterFactory(json.asConverterFactory(contentType))
+            .build()
+    }
+
+    @Provides
+    @Singleton
+    @Named("openaiClient")
+    fun provideOpenAiOkHttpClient(
+        loggingInterceptor: HttpLoggingInterceptor,
+        @ApplicationContext context: Context
+    ): OkHttpClient {
+        return OkHttpClient.Builder()
+            .connectTimeout(5, TimeUnit.MINUTES)
+            .writeTimeout(5, TimeUnit.MINUTES)
+            .readTimeout(5, TimeUnit.MINUTES)
+            .addInterceptor { chain ->
+                val builder = chain.request().newBuilder()
+                val apiKey = BuildConfig.OPENAI_API_KEY
+                if (apiKey.isNotBlank()) {
+                    builder.addHeader("Authorization", "Bearer $apiKey")
+                }
+                builder.addHeader("Connection", "Keep-Alive")
+                chain.proceed(builder.build())
+            }
+            .addInterceptor(loggingInterceptor)
+            .apply {
+                if (BuildConfig.DEBUG) {
+                    addInterceptor(ChuckerInterceptor.Builder(context).build())
+                }
+            }
+            .retryOnConnectionFailure(true)
+            .build()
+    }
+
+    @Provides
+    @Singleton
+    @Named("openaiRetrofit")
+    fun provideOpenAiRetrofit(
+        @Named("openaiClient") okHttpClient: OkHttpClient,
+        json: Json
+    ): Retrofit {
+        val contentType = "application/json".toMediaType()
+        val openAiBaseUrl = BuildConfig.OPENAI_BASE_URL.ifBlank { DEFAULT_OPENAI_BASE_URL }
+        return Retrofit.Builder()
+            .baseUrl(openAiBaseUrl)
             .client(okHttpClient)
             .addConverterFactory(json.asConverterFactory(contentType))
             .build()

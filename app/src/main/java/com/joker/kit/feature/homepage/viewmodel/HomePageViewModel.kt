@@ -5,6 +5,7 @@ import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import com.joker.kit.core.base.viewmodel.BaseViewModel
 import com.joker.kit.core.data.repository.BillRepository
+import com.joker.kit.core.data.repository.BillSaveResult
 import com.joker.kit.core.data.repository.BillUserRepository
 import com.joker.kit.core.model.entity.Bill
 import com.joker.kit.core.model.entity.BillUser
@@ -12,6 +13,9 @@ import com.joker.kit.core.state.UserState
 import com.joker.kit.core.util.toast.ToastUtils
 import com.joker.kit.feature.bill.Categories
 import com.joker.kit.navigation.AppNavigator
+import com.joker.kit.navigation.routes.AuthRoutes
+import com.joker.kit.navigation.routes.ManualAddRoutes
+import com.joker.kit.navigation.routes.SmartAddRoutes
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -149,7 +153,7 @@ class HomePageViewModel @Inject constructor(
         }
     }
 
-    suspend fun updateBill(bill: Bill): Int {
+    suspend fun updateBill(bill: Bill): BillSaveResult {
         return billRepository.updateBill(bill)
     }
 
@@ -157,8 +161,12 @@ class HomePageViewModel @Inject constructor(
         viewModelScope.launch {
             runCatching {
                 billRepository.updateBill(bill)
-            }.onSuccess {
-                ToastUtils.showSuccess("更新成功")
+            }.onSuccess { result ->
+                when {
+                    result.remoteUploaded -> ToastUtils.showSuccess("更新成功，已同步云端")
+                    result.pendingSync -> ToastUtils.showWarning("更新成功，已保存本地，待自动同步")
+                    else -> ToastUtils.showSuccess("更新成功")
+                }
             }.onFailure {
                 ToastUtils.showError("更新失败: ${it.message}")
             }
@@ -215,6 +223,24 @@ class HomePageViewModel @Inject constructor(
                 ToastUtils.showError("同步失败: ${it.message}")
             }
         }
+    }
+
+    fun openSmartAdd() {
+        if (!userState.isLoggedIn.value) {
+            ToastUtils.showWarning("请先登录后再使用智能添加")
+            navigate(AuthRoutes.Login)
+            return
+        }
+        navigate(SmartAddRoutes.SmartAdd)
+    }
+
+    fun openManualAdd() {
+        if (!userState.isLoggedIn.value) {
+            ToastUtils.showWarning("请先登录后再手动添加")
+            navigate(AuthRoutes.Login)
+            return
+        }
+        navigate(ManualAddRoutes.ManualAdd)
     }
 
     private fun syncMaxDate() {

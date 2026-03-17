@@ -62,6 +62,10 @@ class RoomBillLocalDataSource @Inject constructor(
         billDao.insert(bill)
     }
 
+    override suspend fun insertBillAndReturnId(bill: BillEntity): Long {
+        return billDao.insertAndReturnId(bill)
+    }
+
     override suspend fun update(bill: BillEntity): Int = billDao.update(bill)
 
     override suspend fun delete(bill: BillEntity): Int = billDao.delete(bill)

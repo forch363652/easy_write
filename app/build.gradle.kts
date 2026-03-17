@@ -1,4 +1,9 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.gradle.api.GradleException
+
+fun quoteForBuildConfig(value: String): String {
+    return "\"" + value.replace("\"", "\\\"") + "\""
+}
 
 plugins {
     // Android 应用构建插件
@@ -13,6 +18,34 @@ plugins {
     alias(libs.plugins.hilt)
     // KSP 注解处理插件
     alias(libs.plugins.ksp)
+}
+
+val openAiBaseUrl: String = providers
+    .gradleProperty("OPENAI_BASE_URL")
+    .orElse(providers.environmentVariable("OPENAI_BASE_URL"))
+    .orElse("https://api.openai.com/")
+    .get()
+
+val openAiApiKey: String = providers
+    .gradleProperty("OPENAI_API_KEY")
+    .orElse(providers.environmentVariable("OPENAI_API_KEY"))
+    .orElse("")
+    .get()
+
+val isReleaseTaskRequested = gradle.startParameter.taskNames.any { taskName ->
+    taskName.contains("release", ignoreCase = true)
+}
+if (isReleaseTaskRequested && openAiApiKey.isBlank()) {
+    throw GradleException(
+        "OPENAI_API_KEY is empty for release build. " +
+            "Please provide -POPENAI_API_KEY or environment variable OPENAI_API_KEY."
+    )
+}
+if (!isReleaseTaskRequested && openAiApiKey.isBlank()) {
+    logger.warn(
+        "OPENAI_API_KEY is empty (debug build). SmartAdd AI features will fail at runtime " +
+            "until OPENAI_API_KEY is configured."
+    )
 }
 
 android {
@@ -98,6 +131,8 @@ android {
             applicationIdSuffix = ".debug"
             // debug 模式下的请求 url 地址
             buildConfigField("String", "BASE_URL", "\"https://easywrite.wilinz.com/\"")
+            buildConfigField("String", "OPENAI_BASE_URL", quoteForBuildConfig(openAiBaseUrl))
+            buildConfigField("String", "OPENAI_API_KEY", quoteForBuildConfig(openAiApiKey))
             // 根据当前构建类型是否为 debug 模式来判断是否开启 debug 模式
             buildConfigField("Boolean", "DEBUG", "true")
         }
@@ -112,6 +147,8 @@ android {
             // signingConfig = signingConfigs.getByName("common")
             // 正式发布模式下的请求 url 地址
             buildConfigField("String", "BASE_URL", "\"https://easywrite.wilinz.com/\"")
+            buildConfigField("String", "OPENAI_BASE_URL", quoteForBuildConfig(openAiBaseUrl))
+            buildConfigField("String", "OPENAI_API_KEY", quoteForBuildConfig(openAiApiKey))
             // 根据当前构建类型是否为 debug 模式来判断是否开启 debug 模式
             buildConfigField("Boolean", "DEBUG", "false")
             // 混淆规则文件
@@ -159,6 +196,9 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons.extended)
+    implementation("androidx.compose.material:material:1.6.2")
+    implementation("androidx.compose.material3:material3:1.1.0-alpha03")
+    implementation("androidx.compose.material:material-icons-extended:1.4.0-beta02")
     implementation(libs.compose.material3.datetime.pickers)
     implementation(libs.speed.dial.compose)
     implementation(libs.coil.compose)
@@ -179,6 +219,7 @@ dependencies {
 
     // 权限
     implementation(libs.xxpermissions)
+    implementation("com.google.android.material:material:1.7.0")
 
     // toast
     implementation(libs.toaster)

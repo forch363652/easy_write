@@ -38,6 +38,7 @@ interface BillLocalDataSource {
     suspend fun getPendingSyncBills(): List<BillEntity>
     suspend fun replaceByUsername(username: String, bills: List<BillEntity>)
     suspend fun insertBill(bill: BillEntity)
+    suspend fun insertBillAndReturnId(bill: BillEntity): Long
     suspend fun update(bill: BillEntity): Int
     suspend fun delete(bill: BillEntity): Int
 }

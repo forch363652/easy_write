@@ -3,6 +3,7 @@ package com.joker.kit.core.network.di
 import com.joker.kit.core.network.service.AuthService
 import com.joker.kit.core.network.service.BillService
 import com.joker.kit.core.network.service.GoodsService
+import com.joker.kit.core.network.service.OpenAiService
 import com.joker.kit.core.network.service.UserInfoService
 import dagger.Module
 import dagger.Provides
@@ -10,6 +11,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import retrofit2.Retrofit
 import javax.inject.Singleton
+import javax.inject.Named
 
 /**
  * 服务模块，提供所有网络服务接口的依赖注入
@@ -64,5 +66,13 @@ object ServiceModule {
     @Singleton
     fun provideUserInfoService(retrofit: Retrofit): UserInfoService {
         return retrofit.create(UserInfoService::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideOpenAiService(
+        @Named("openaiRetrofit") retrofit: Retrofit
+    ): OpenAiService {
+        return retrofit.create(OpenAiService::class.java)
     }
 }
