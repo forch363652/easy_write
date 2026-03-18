@@ -12,6 +12,7 @@ import androidx.navigation.compose.rememberNavController
 import com.joker.kit.feature.aboutme.navigation.aboutMeGraph
 import com.joker.kit.feature.auth.navigation.authGraph
 import com.joker.kit.feature.demo.navigation.demoGraph
+import com.joker.kit.feature.imagerecognize.navigation.imageRecognizeGraph
 import com.joker.kit.feature.main.navigation.mainGraph
 import com.joker.kit.feature.manualadd.navigation.manualAddGraph
 import com.joker.kit.feature.profile.navigation.profileGraph
@@ -87,6 +88,7 @@ fun AppNavHost(
             profileGraph(navController, this@SharedTransitionLayout)
             smartAddGraph(this@SharedTransitionLayout)
             manualAddGraph(this@SharedTransitionLayout)
+            imageRecognizeGraph(this@SharedTransitionLayout)
         }
     }
 }

@@ -14,6 +14,7 @@ import com.joker.kit.core.util.toast.ToastUtils
 import com.joker.kit.feature.bill.Categories
 import com.joker.kit.navigation.AppNavigator
 import com.joker.kit.navigation.routes.AuthRoutes
+import com.joker.kit.navigation.routes.ImageRecognizeRoutes
 import com.joker.kit.navigation.routes.ManualAddRoutes
 import com.joker.kit.navigation.routes.SmartAddRoutes
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -213,6 +214,7 @@ class HomePageViewModel @Inject constructor(
                 return@launch
             }
             runCatching {
+                billRepository.syncPendingBills()
                 billRepository.syncBills()
             }.onSuccess {
                 syncMaxDate()
@@ -241,6 +243,15 @@ class HomePageViewModel @Inject constructor(
             return
         }
         navigate(ManualAddRoutes.ManualAdd)
+    }
+
+    fun openImageRecognize() {
+        if (!userState.isLoggedIn.value) {
+            ToastUtils.showWarning("请先登录后再使用图片识别")
+            navigate(AuthRoutes.Login)
+            return
+        }
+        navigate(ImageRecognizeRoutes.Picker)
     }
 
     private fun syncMaxDate() {

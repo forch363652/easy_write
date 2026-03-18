@@ -1,9 +1,9 @@
 package com.joker.kit.core.database.di
 
 import android.content.Context
-import androidx.room.Room
-import androidx.room.RoomDatabase
-import com.joker.kit.BuildConfig
+import androidx.room3.Room
+import androidx.room3.RoomDatabase
+import androidx.sqlite.driver.AndroidSQLiteDriver
 import com.joker.kit.core.database.AppDatabase
 import com.joker.kit.core.database.dao.BillDao
 import com.joker.kit.core.database.dao.BillUserDao
@@ -13,7 +13,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
-import java.util.concurrent.Executors
+import kotlinx.coroutines.Dispatchers
 import javax.inject.Singleton
 import timber.log.Timber
 
@@ -44,17 +44,15 @@ object DatabaseModule {
             AppDatabase::class.java,
             AppDatabase.DATABASE_NAME
         )
+            .setDriver(AndroidSQLiteDriver())
+            .setQueryCoroutineContext(Dispatchers.IO)
             .addMigrations(AppDatabase.MIGRATION_2_3)
-            .setQueryCallback(
-                object : RoomDatabase.QueryCallback {
-                    override fun onQuery(sqlQuery: String, bindArgs: List<Any?>) {
-                        if (BuildConfig.DEBUG) {
-                            Timber.tag("RoomDatabase")
-                                .d("SQL: %s, args=%s", sqlQuery, bindArgs)
-                        }
+            .addCallback(
+                object : RoomDatabase.Callback() {
+                    override suspend fun onOpen(connection: androidx.sqlite.SQLiteConnection) {
+                        Timber.tag("RoomDatabase").d("Room 3 database opened: %s", AppDatabase.DATABASE_NAME)
                     }
-                },
-                Executors.newSingleThreadExecutor()
+                }
             )
             .build()
     }

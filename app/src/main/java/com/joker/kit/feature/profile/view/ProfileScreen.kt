@@ -35,6 +35,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,10 +70,31 @@ internal fun ProfileRoute(
     val notificationEnabled by viewModel.notificationPermission.collectAsState()
     val appVersion by viewModel.appVersion.collectAsState()
 
+    LaunchedEffect(isLoggedIn, user?.id, user?.phone, user?.nickName) {
+        if (isLoggedIn) {
+            viewModel.refreshUserInfoIfNeeded()
+        }
+    }
+
+    val displayName = if (isLoggedIn) {
+        user?.nickName?.takeIf { it.isNotBlank() }
+            ?: user?.phone?.takeIf { it.isNotBlank() }
+            ?: "已登录用户"
+    } else {
+        "未登录"
+    }
+    val displaySubtitle = if (isLoggedIn) {
+        user?.phone?.takeIf { it.isNotBlank() }
+            ?: user?.nickName?.takeIf { it.isNotBlank() }
+            ?: "已登录"
+    } else {
+        "点击登录"
+    }
+
     ProfileScreen(
         isLoggedIn = isLoggedIn,
-        userName = user?.nickName ?: "未登录",
-        userPhone = user?.phone ?: "点击登录",
+        userName = displayName,
+        userPhone = displaySubtitle,
         notificationEnabled = notificationEnabled,
         appVersion = appVersion,
         showBackIcon = showBackIcon,

@@ -86,12 +86,7 @@ class LoginViewModel @Inject constructor(
                 val resolvedAuth: Auth
                 val user = if (auth != null && AuthStrictPolicy.hasValidToken(auth.token)) {
                     resolvedAuth = auth
-                    val userResponse = userInfoRepository.getPersonInfo().first()
-                    if (AuthStrictPolicy.isSuccess(userResponse.code) && userResponse.data != null) {
-                        userResponse.data
-                    } else {
-                        throw IllegalStateException(safeErrorMessage(userResponse.message, "登录失败：获取用户信息失败"))
-                    }
+                    fetchUserInfoOrThrow("登录失败：获取用户信息失败")
                 } else if (AuthStrictPolicy.isCookieSessionSuccess(loginResponse.code, authDataPresent = auth != null)) {
                     // Cookie 会话模式：旧后端返回 data=null，但 Set-Cookie 已建立会话
                     resolvedAuth = Auth(
@@ -100,7 +95,7 @@ class LoginViewModel @Inject constructor(
                         expire = 60L * 60L * 24L * 365L,
                         refreshExpire = 60L * 60L * 24L * 365L
                     )
-                    com.joker.kit.core.model.entity.User(nickName = account)
+                    fetchUserInfoOrFallback(account)
                 } else {
                     throw IllegalStateException("登录失败：服务端未返回有效登录凭证")
                 }
@@ -123,6 +118,24 @@ class LoginViewModel @Inject constructor(
         if (msg.isBlank()) return fallback
         if (msg.equals("success", ignoreCase = true)) return fallback
         return msg
+    }
+
+    private suspend fun fetchUserInfoOrThrow(fallback: String): com.joker.kit.core.model.entity.User {
+        val userResponse = userInfoRepository.getPersonInfo().first()
+        if (AuthStrictPolicy.isSuccess(userResponse.code) && userResponse.data != null) {
+            return userResponse.data
+        }
+        throw IllegalStateException(safeErrorMessage(userResponse.message, fallback))
+    }
+
+    private suspend fun fetchUserInfoOrFallback(account: String): com.joker.kit.core.model.entity.User {
+        return runCatching { fetchUserInfoOrThrow("登录成功，但获取用户信息失败") }
+            .getOrElse {
+                com.joker.kit.core.model.entity.User(
+                    nickName = account,
+                    phone = account.takeIf { it.isNotBlank() }
+                )
+            }
     }
 
     private suspend fun clearLocalSession() {

@@ -111,6 +111,7 @@ internal fun HomePageRoute(
         onSetRecentSevenDays = viewModel::setRecentSevenDays,
         onClearDateRange = viewModel::clearDateRange,
         onManualAdd = viewModel::openManualAdd,
+        onImageRecognize = viewModel::openImageRecognize,
         onSmartAdd = viewModel::openSmartAdd,
         onDeleteBill = viewModel::deleteBill,
         onUpdateBill = viewModel::updateBillWithFeedback,
@@ -135,6 +136,7 @@ internal fun HomePageScreen(
     onSetRecentSevenDays: () -> Unit = {},
     onClearDateRange: () -> Unit = {},
     onManualAdd: () -> Unit = {},
+    onImageRecognize: () -> Unit = {},
     onSmartAdd: () -> Unit = {},
     onDeleteBill: (Bill) -> Unit = {},
     onUpdateBill: (Bill) -> Unit = {},
@@ -219,6 +221,7 @@ internal fun HomePageScreen(
                 onSpeedDialStateChange = { speedDialState = it },
                 onOverlayVisible = { overlayVisible = it },
                 onManualAdd = onManualAdd,
+                onImageRecognize = onImageRecognize,
                 onSmartAdd = onSmartAdd
             )
         }
@@ -261,6 +264,7 @@ private fun HomeFabMinimal(
     onSpeedDialStateChange: (SpeedDialState) -> Unit,
     onOverlayVisible: (Boolean) -> Unit,
     onManualAdd: () -> Unit,
+    onImageRecognize: () -> Unit,
     onSmartAdd: () -> Unit
 ) {
     fun collapseMenu() {
@@ -328,7 +332,7 @@ private fun HomeFabMinimal(
             FabWithLabel(
                 onClick = {
                     collapseMenu()
-                    ToastUtils.showWarning("图片识别待接入")
+                    onImageRecognize()
                 },
                 labelContent = { Text("图片识别") },
                 labelBorder = AssistChipDefaults.assistChipBorder(
@@ -538,7 +542,6 @@ private fun BillItem(
     val datetimeText = remember(bill.datetime) {
         bill.datetime.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
     }
-    val amountPrefix = if (bill.type == Bill.TYPE_OUT) "-" else "+"
     val amountColor = if (bill.type == Bill.TYPE_OUT) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary
 
     ElevatedCard(
@@ -581,7 +584,7 @@ private fun BillItem(
                     )
                 }
                 Text(
-                    text = "$amountPrefix${"%.2f".format(bill.amount)}",
+                    text = "%.2f".format(bill.amount.abs()),
                     color = amountColor,
                     fontWeight = FontWeight.Bold
                 )

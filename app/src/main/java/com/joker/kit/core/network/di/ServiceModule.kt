@@ -1,6 +1,7 @@
 package com.joker.kit.core.network.di
 
 import com.joker.kit.core.network.service.AuthService
+import com.joker.kit.core.network.service.BillImageService
 import com.joker.kit.core.network.service.BillService
 import com.joker.kit.core.network.service.GoodsService
 import com.joker.kit.core.network.service.OpenAiService
@@ -53,6 +54,12 @@ object ServiceModule {
     @Singleton
     fun provideBillService(retrofit: Retrofit): BillService {
         return retrofit.create(BillService::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideBillImageService(retrofit: Retrofit): BillImageService {
+        return retrofit.create(BillImageService::class.java)
     }
 
     /**

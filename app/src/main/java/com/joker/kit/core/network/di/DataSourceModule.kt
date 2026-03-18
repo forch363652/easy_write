@@ -6,6 +6,8 @@ import com.joker.kit.core.network.datasource.bill.BillNetworkDataSource
 import com.joker.kit.core.network.datasource.bill.BillNetworkDataSourceImpl
 import com.joker.kit.core.network.datasource.goods.GoodsNetworkDataSource
 import com.joker.kit.core.network.datasource.goods.GoodsNetworkDataSourceImpl
+import com.joker.kit.core.network.datasource.image.BillImageNetworkDataSource
+import com.joker.kit.core.network.datasource.image.BillImageNetworkDataSourceImpl
 import com.joker.kit.core.network.datasource.ai.OpenAiNetworkDataSource
 import com.joker.kit.core.network.datasource.ai.OpenAiNetworkDataSourceImpl
 import com.joker.kit.core.network.datasource.userinfo.UserInfoNetworkDataSource
@@ -13,6 +15,7 @@ import com.joker.kit.core.network.datasource.userinfo.UserInfoNetworkDataSourceI
 import com.joker.kit.core.network.service.AuthService
 import com.joker.kit.core.network.service.BillService
 import com.joker.kit.core.network.service.GoodsService
+import com.joker.kit.core.network.service.BillImageService
 import com.joker.kit.core.network.service.OpenAiService
 import com.joker.kit.core.network.service.UserInfoService
 import dagger.Module
@@ -61,6 +64,12 @@ object DataSourceModule {
     @Singleton
     fun provideBillNetworkDataSource(billService: BillService): BillNetworkDataSource {
         return BillNetworkDataSourceImpl(billService)
+    }
+
+    @Provides
+    @Singleton
+    fun provideBillImageNetworkDataSource(billImageService: BillImageService): BillImageNetworkDataSource {
+        return BillImageNetworkDataSourceImpl(billImageService)
     }
 
     /**

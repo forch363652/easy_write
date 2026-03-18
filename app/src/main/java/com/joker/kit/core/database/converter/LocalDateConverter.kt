@@ -1,6 +1,6 @@
 package com.joker.kit.core.database.converter
 
-import androidx.room.TypeConverter
+import androidx.room3.TypeConverter
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime

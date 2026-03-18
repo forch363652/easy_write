@@ -238,8 +238,25 @@ class OfflineFirstBillRepository @Inject constructor(
             .flowOn(Dispatchers.IO)
     }
 
+    override suspend fun getTotalAmount(
+        startDate: LocalDate?,
+        endDate: LocalDate?,
+        category: String?,
+        type: String
+    ): BigDecimal {
+        return billLocalDataSource.getTotalAmount(startDate, endDate, category, type) ?: BigDecimal.ZERO
+    }
+
     override suspend fun getAllCategories(type: String?): List<String> {
         return billLocalDataSource.getAllCategories(type)
+    }
+
+    override suspend fun getAllCategoriesInRange(
+        startDate: LocalDate?,
+        endDate: LocalDate?,
+        type: String
+    ): List<String> {
+        return billLocalDataSource.getAllCategoriesInRange(startDate, endDate, type)
     }
 
     override suspend fun insertBill(bill: Bill) {

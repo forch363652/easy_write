@@ -47,7 +47,20 @@ class RoomBillLocalDataSource @Inject constructor(
         type: String
     ): Flow<BigDecimal?> = billDao.getTotalAmountFlow(startDate, endDate, category, type)
 
+    override suspend fun getTotalAmount(
+        startDate: LocalDate?,
+        endDate: LocalDate?,
+        category: String?,
+        type: String
+    ): BigDecimal? = billDao.getTotalAmount(startDate, endDate, category, type)
+
     override suspend fun getAllCategories(type: String?): List<String> = billDao.getAllCategories(type)
+
+    override suspend fun getAllCategoriesInRange(
+        startDate: LocalDate?,
+        endDate: LocalDate?,
+        type: String
+    ): List<String> = billDao.getAllCategory(startDate, endDate, type)
 
     override suspend fun getMaxDate(): LocalDate? = billDao.getMaxDate()
 

@@ -18,6 +18,8 @@ plugins {
     alias(libs.plugins.hilt)
     // KSP 注解处理插件
     alias(libs.plugins.ksp)
+    // Room 3 Gradle 插件
+    alias(libs.plugins.androidx.room3)
 }
 
 val openAiBaseUrl: String = providers
@@ -240,8 +242,9 @@ dependencies {
 
     // 数据库 (Room)
     implementation(libs.androidx.room.runtime)
-    implementation(libs.androidx.room.ktx)
     implementation(libs.androidx.room.paging)
+    implementation(libs.androidx.sqlite.framework)
+    implementation(libs.androidx.sqlite.ktx)
     implementation(libs.androidx.paging.runtime)
     implementation(libs.androidx.paging.compose)
     ksp(libs.androidx.room.compiler)
@@ -250,6 +253,9 @@ dependencies {
     testImplementation(libs.androidx.room.testing)
     androidTestImplementation(libs.androidx.room.testing)
     coreLibraryDesugaring(libs.desugar.jdk.libs)
+
+    // 统计图表 (AAChartCore-Kotlin, JitPack)
+    implementation("com.github.AAChartModel:AAChartCore-Kotlin:7.4.0")
 
     // 调试工具
     debugImplementation(libs.leakcanary.android)
@@ -264,8 +270,6 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
 
-ksp {
-    arg("room.schemaLocation", "$projectDir/schemas")
-    arg("room.generateKotlin", "true")
-    arg("room.incremental", "true")
+room3 {
+    schemaDirectory("$projectDir/schemas")
 }

@@ -45,6 +45,13 @@ class ProfileViewModel @Inject constructor(
     private val _appVersion = MutableStateFlow<AppVersionData?>(null)
     val appVersion: StateFlow<AppVersionData?> = _appVersion.asStateFlow()
 
+    fun refreshUserInfoIfNeeded() {
+        val user = currentUser.value
+        if (!isLoggedIn.value) return
+        if (!user?.phone.isNullOrBlank() && !user?.nickName.isNullOrBlank()) return
+        userState.refreshUserInfo()
+    }
+
     fun setNotificationPermission(enable: Boolean) {
         profilePreferenceRepository.setNotificationPermission(enable)
     }

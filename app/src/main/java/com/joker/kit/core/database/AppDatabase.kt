@@ -1,10 +1,13 @@
 package com.joker.kit.core.database
 
-import androidx.room.Database
-import androidx.room.RoomDatabase
-import androidx.room.TypeConverters
-import androidx.room.migration.Migration
-import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.room3.DaoReturnTypeConverters
+import androidx.room3.Database
+import androidx.room3.RoomDatabase
+import androidx.room3.TypeConverters
+import androidx.room3.migration.Migration
+import androidx.room3.paging.PagingSourceDaoReturnTypeConverter
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.execSQL
 import com.joker.kit.core.database.converter.BigDecimalConverter
 import com.joker.kit.core.database.converter.LocalDateConverter
 import com.joker.kit.core.database.converter.LocalDateTimeConverter
@@ -30,6 +33,7 @@ import com.joker.kit.core.database.entity.DemoEntity
     version = 3,
     exportSchema = true
 )
+@DaoReturnTypeConverters(PagingSourceDaoReturnTypeConverter::class)
 @TypeConverters(
     LocalDateTimeConverter::class,
     LocalDateConverter::class,
@@ -60,8 +64,8 @@ abstract class AppDatabase : RoomDatabase() {
          * 适合当前项目没有保留 2.json 的场景。
          */
         val MIGRATION_2_3 = object : Migration(2, 3) {
-            override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL(
+            override suspend fun migrate(connection: SQLiteConnection) {
+                connection.execSQL(
                     """
                     CREATE TABLE IF NOT EXISTS `users` (
                         `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
@@ -72,7 +76,7 @@ abstract class AppDatabase : RoomDatabase() {
                     )
                     """.trimIndent()
                 )
-                db.execSQL(
+                connection.execSQL(
                     """
                     CREATE TABLE IF NOT EXISTS `bills` (
                         `local_id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
@@ -95,13 +99,13 @@ abstract class AppDatabase : RoomDatabase() {
                     )
                     """.trimIndent()
                 )
-                db.execSQL(
+                connection.execSQL(
                     "CREATE INDEX IF NOT EXISTS `index_users_username_is_active` ON `users` (`username`, `is_active`)"
                 )
-                db.execSQL(
+                connection.execSQL(
                     "CREATE INDEX IF NOT EXISTS `index_bills_username_cloud_id` ON `bills` (`username`, `cloud_id`)"
                 )
-                db.execSQL(
+                connection.execSQL(
                     "CREATE UNIQUE INDEX IF NOT EXISTS `index_bills_third_party_id` ON `bills` (`third_party_id`)"
                 )
             }

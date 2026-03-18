@@ -36,7 +36,20 @@ interface BillRepository {
         type: String
     ): Flow<BigDecimal>
 
+    suspend fun getTotalAmount(
+        startDate: LocalDate? = null,
+        endDate: LocalDate? = null,
+        category: String? = null,
+        type: String
+    ): BigDecimal
+
     suspend fun getAllCategories(type: String? = null): List<String>
+
+    suspend fun getAllCategoriesInRange(
+        startDate: LocalDate? = null,
+        endDate: LocalDate? = null,
+        type: String
+    ): List<String>
     suspend fun insertBill(bill: Bill)
     suspend fun insertBillList(bills: List<Bill>)
     suspend fun updateBill(bill: Bill): BillSaveResult
