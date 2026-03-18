@@ -56,7 +56,7 @@ internal fun ForgetPasswordRoute(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ForgetPasswordScreen(
-    uiState: ForgetPasswordUiState = ForgetPasswordUiState(),
+    uiState: ForgetPasswordUiState = ForgetPasswordUiState.Idle(),
     onBackClick: () -> Unit = {},
     onAccountChange: (String) -> Unit = {},
     onCodeChange: (String) -> Unit = {},
@@ -67,6 +67,13 @@ internal fun ForgetPasswordScreen(
 ) {
     var newPasswordVisible by remember { mutableStateOf(false) }
     var confirmPasswordVisible by remember { mutableStateOf(false) }
+    val form = when (uiState) {
+        is ForgetPasswordUiState.Idle -> uiState.form
+        is ForgetPasswordUiState.SendingCode -> uiState.form
+        is ForgetPasswordUiState.Submitting -> uiState.form
+    }
+    val isSendingCode = uiState is ForgetPasswordUiState.SendingCode
+    val isSubmitting = uiState is ForgetPasswordUiState.Submitting
     AppScaffold(
         titleText = "忘记密码",
         onBackClick = onBackClick
@@ -79,7 +86,7 @@ internal fun ForgetPasswordScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             OutlinedTextField(
-                value = uiState.account,
+                value = form.account,
                 onValueChange = onAccountChange,
                 label = { AppText(text = "邮箱或账号") },
                 singleLine = true,
@@ -90,20 +97,20 @@ internal fun ForgetPasswordScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 OutlinedTextField(
-                    value = uiState.code,
+                    value = form.code,
                     onValueChange = onCodeChange,
                     label = { AppText(text = "验证码") },
                     singleLine = true,
                     modifier = Modifier.weight(1f)
                 )
                 Button(
-                    enabled = !uiState.isSendingCode && uiState.countDownSeconds == 0,
+                    enabled = !isSendingCode && form.countDownSeconds == 0,
                     onClick = onSendCodeClick,
                     modifier = Modifier.padding(top = 8.dp)
                 ) {
-                    val text = if (uiState.countDownSeconds > 0) {
-                        "${uiState.countDownSeconds}s"
-                    } else if (uiState.isSendingCode) {
+                    val text = if (form.countDownSeconds > 0) {
+                        "${form.countDownSeconds}s"
+                    } else if (isSendingCode) {
                         "发送中"
                     } else {
                         "获取验证码"
@@ -112,7 +119,7 @@ internal fun ForgetPasswordScreen(
                 }
             }
             OutlinedTextField(
-                value = uiState.newPassword,
+                value = form.newPassword,
                 onValueChange = onNewPasswordChange,
                 label = { AppText(text = "新密码") },
                 singleLine = true,
@@ -132,7 +139,7 @@ internal fun ForgetPasswordScreen(
                 modifier = Modifier.fillMaxWidth()
             )
             OutlinedTextField(
-                value = uiState.confirmPassword,
+                value = form.confirmPassword,
                 onValueChange = onConfirmPasswordChange,
                 label = { AppText(text = "确认新密码") },
                 singleLine = true,
@@ -149,11 +156,11 @@ internal fun ForgetPasswordScreen(
             )
             Spacer(modifier = Modifier.height(8.dp))
             Button(
-                enabled = !uiState.isSubmitting,
+                enabled = !isSubmitting,
                 onClick = onSubmitClick,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                AppText(text = if (uiState.isSubmitting) "提交中..." else "重置密码")
+                AppText(text = if (isSubmitting) "提交中..." else "重置密码")
             }
         }
     }

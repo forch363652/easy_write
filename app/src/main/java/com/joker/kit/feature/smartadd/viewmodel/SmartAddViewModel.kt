@@ -22,12 +22,13 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-data class SmartAddUiState(
-    val inputText: String = "今天中午点外卖花了20",
-    val isLoading: Boolean = false,
-    val isRecording: Boolean = false,
-    val editableState: BillEditableState? = null
-)
+/** 智能添加页 UI 状态：输入中 / 录音中 / 解析或保存中 / 编辑账单弹窗 */
+sealed interface SmartAddUiState {
+    data class Idle(val inputText: String = "今天中午点外卖花了20") : SmartAddUiState
+    data class Recording(val inputText: String) : SmartAddUiState
+    data class Loading(val inputText: String) : SmartAddUiState
+    data class Editing(val editableState: BillEditableState, val inputText: String) : SmartAddUiState
+}
 
 @HiltViewModel
 class SmartAddViewModel @Inject constructor(
@@ -39,8 +40,15 @@ class SmartAddViewModel @Inject constructor(
     navigator = navigator,
     userState = userState
 ) {
-    private val _uiState = MutableStateFlow(SmartAddUiState())
+    private val _uiState = MutableStateFlow<SmartAddUiState>(SmartAddUiState.Idle())
     val uiState: StateFlow<SmartAddUiState> = _uiState.asStateFlow()
+
+    private fun currentInputText(): String = when (val s = _uiState.value) {
+        is SmartAddUiState.Idle -> s.inputText
+        is SmartAddUiState.Recording -> s.inputText
+        is SmartAddUiState.Loading -> s.inputText
+        is SmartAddUiState.Editing -> s.inputText
+    }
 
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 1)
     val messages: SharedFlow<String> = _messages.asSharedFlow()
@@ -50,11 +58,18 @@ class SmartAddViewModel @Inject constructor(
     }
 
     fun updateInputText(text: String) {
-        _uiState.value = _uiState.value.copy(inputText = text)
+        _uiState.value = when (val s = _uiState.value) {
+            is SmartAddUiState.Idle -> SmartAddUiState.Idle(inputText = text)
+            is SmartAddUiState.Recording -> SmartAddUiState.Recording(inputText = text)
+            is SmartAddUiState.Loading -> s
+            is SmartAddUiState.Editing -> SmartAddUiState.Editing(editableState = s.editableState, inputText = text)
+        }
     }
 
     fun setRecording(isRecording: Boolean) {
-        _uiState.value = _uiState.value.copy(isRecording = isRecording)
+        val inputText = currentInputText()
+        _uiState.value = if (isRecording) SmartAddUiState.Recording(inputText = inputText)
+        else SmartAddUiState.Idle(inputText = inputText)
     }
 
     fun transcribeAudio(audioFile: File, durationMs: Long) {
@@ -62,30 +77,28 @@ class SmartAddViewModel @Inject constructor(
             _messages.tryEmit("录音时间过短")
             return
         }
+        val inputText = currentInputText()
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoading = true)
+            _uiState.value = SmartAddUiState.Loading(inputText = inputText)
             runCatching {
                 smartAddRepository.transcribeAudio(audioFile)
             }.onSuccess { text ->
-                _uiState.value = _uiState.value.copy(
-                    inputText = text,
-                    isLoading = false
-                )
+                _uiState.value = SmartAddUiState.Idle(inputText = text)
             }.onFailure {
-                _uiState.value = _uiState.value.copy(isLoading = false)
+                _uiState.value = SmartAddUiState.Idle(inputText = inputText)
                 _messages.emit(it.toSmartAddMessage())
             }
         }
     }
 
     fun parseToEditableBill() {
-        val text = uiState.value.inputText.trim()
+        val text = currentInputText().trim()
         if (text.isBlank()) {
             _messages.tryEmit("请先输入内容")
             return
         }
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoading = true)
+            _uiState.value = SmartAddUiState.Loading(inputText = text)
             runCatching {
                 val outCategories = billRepository.getAllCategories(type = "out")
                 val inCategories = billRepository.getAllCategories(type = "in")
@@ -96,39 +109,38 @@ class SmartAddViewModel @Inject constructor(
                     now = LocalDateTime.now()
                 )
             }.onSuccess { draft ->
-                _uiState.value = _uiState.value.copy(
+                _uiState.value = SmartAddUiState.Editing(
                     editableState = draft.toEditableState(),
-                    isLoading = false
+                    inputText = text
                 )
             }.onFailure {
-                _uiState.value = _uiState.value.copy(isLoading = false)
+                _uiState.value = SmartAddUiState.Idle(inputText = text)
                 _messages.emit(it.toSmartAddMessage())
             }
         }
     }
 
     fun dismissEditDialog() {
-        _uiState.value = _uiState.value.copy(editableState = null)
+        _uiState.value = SmartAddUiState.Idle(inputText = currentInputText())
     }
 
     fun confirmSaveBill() {
-        val state = uiState.value.editableState ?: return
+        val state = _uiState.value
+        if (state !is SmartAddUiState.Editing) return
+        val inputText = state.inputText
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoading = true)
+            _uiState.value = SmartAddUiState.Loading(inputText = inputText)
             runCatching {
-                billRepository.saveBillAndUpload(state.toBill())
+                billRepository.saveBillAndUpload(state.editableState.toBill())
             }.onSuccess { saveResult ->
-                _uiState.value = _uiState.value.copy(
-                    editableState = null,
-                    isLoading = false
-                )
+                _uiState.value = SmartAddUiState.Idle(inputText = inputText)
                 when {
                     saveResult.remoteUploaded -> _messages.emit("添加成功，已同步到云端")
                     saveResult.pendingSync -> _messages.emit("已添加到本地，待网络可用时自动上传")
                     else -> _messages.emit("添加成功")
                 }
             }.onFailure {
-                _uiState.value = _uiState.value.copy(isLoading = false)
+                _uiState.value = SmartAddUiState.Idle(inputText = inputText)
                 _messages.emit("添加失败: ${it.message}")
             }
         }

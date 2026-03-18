@@ -25,7 +25,7 @@ class MainViewModel @Inject constructor(
     userState = userState
 ) {
 
-    private val _uiState = MutableStateFlow(MainUiState())
+    private val _uiState = MutableStateFlow<MainUiState>(MainUiState.Content())
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
 
     /**
@@ -35,20 +35,18 @@ class MainViewModel @Inject constructor(
      * @author Joker.X
      */
     fun selectTab(tab: MainTab) {
-        if (tab == _uiState.value.currentTab) return
-        _uiState.value = _uiState.value.copy(currentTab = tab)
+        val current = _uiState.value
+        if (current is MainUiState.Content && current.currentTab == tab) return
+        _uiState.value = MainUiState.Content(currentTab = tab)
     }
 }
 
 /**
- * Main 页面 UI 状态
- *
- * @param currentTab 当前底部栏 tab
- * @author Joker.X
+ * Main 页面 UI 状态：当前选中的 Tab
  */
-data class MainUiState(
-    val currentTab: MainTab = MainTab.Core
-)
+sealed interface MainUiState {
+    data class Content(val currentTab: MainTab = MainTab.Core) : MainUiState
+}
 
 
 

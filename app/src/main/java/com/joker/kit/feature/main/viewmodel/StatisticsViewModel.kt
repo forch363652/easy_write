@@ -42,8 +42,8 @@ data class PieChartSlice(
     val amount: Float
 )
 
-data class StatisticsUiState(
-    val isRefreshing: Boolean = false,
+/** 统计页图表与筛选数据 */
+data class StatisticsContent(
     val viewMode: StatisticsViewMode = StatisticsViewMode.Year,
     val selectedYear: Int = LocalDate.now().year,
     val selectedMonth: Int = LocalDate.now().month.value,
@@ -51,6 +51,12 @@ data class StatisticsUiState(
     val pieChartOut: List<PieChartSlice> = emptyList(),
     val pieChartIn: List<PieChartSlice> = emptyList()
 )
+
+/** 统计页 UI 状态：内容展示 / 刷新中 */
+sealed interface StatisticsUiState {
+    data class Content(val data: StatisticsContent = StatisticsContent()) : StatisticsUiState
+    data class Refreshing(val content: StatisticsContent) : StatisticsUiState
+}
 
 @HiltViewModel
 class StatisticsViewModel @Inject constructor(
@@ -61,7 +67,7 @@ class StatisticsViewModel @Inject constructor(
     navigator = navigator,
     userState = userState
 ) {
-    private val _uiState = MutableStateFlow(StatisticsUiState())
+    private val _uiState = MutableStateFlow<StatisticsUiState>(StatisticsUiState.Content())
     val uiState: StateFlow<StatisticsUiState> = _uiState.asStateFlow()
 
     private val _snackbarMessages = MutableSharedFlow<String>(extraBufferCapacity = 1)
@@ -75,31 +81,37 @@ class StatisticsViewModel @Inject constructor(
         }
     }
 
+    private fun currentContent(): StatisticsContent = when (val s = _uiState.value) {
+        is StatisticsUiState.Content -> s.data
+        is StatisticsUiState.Refreshing -> s.content
+    }
+
     /** 切换年/月视图并刷新图表 */
     fun setViewMode(mode: StatisticsViewMode) {
-        if (_uiState.value.viewMode == mode) return
-        _uiState.value = _uiState.value.copy(viewMode = mode)
+        val content = currentContent()
+        if (content.viewMode == mode) return
+        _uiState.value = StatisticsUiState.Content(data = content.copy(viewMode = mode))
         loadChartData()
     }
 
     /** 设置筛选年份（年视图）并刷新 */
     fun setSelectedYear(year: Int) {
-        _uiState.value = _uiState.value.copy(selectedYear = year)
+        _uiState.value = StatisticsUiState.Content(data = currentContent().copy(selectedYear = year))
         loadChartData()
     }
 
     /** 设置筛选年月（月视图）并刷新 */
     fun setSelectedYearMonth(year: Int, month: Int) {
-        _uiState.value = _uiState.value.copy(selectedYear = year, selectedMonth = month)
+        _uiState.value = StatisticsUiState.Content(data = currentContent().copy(selectedYear = year, selectedMonth = month))
         loadChartData()
     }
 
     /** 仅加载图表数据（不拉取远程） */
     fun loadChartData() {
         viewModelScope.launch {
-            val state = _uiState.value
-            val year = state.selectedYear
-            val month = if (state.viewMode == StatisticsViewMode.Month) state.selectedMonth else null
+            val content = currentContent()
+            val year = content.selectedYear
+            val month = if (content.viewMode == StatisticsViewMode.Month) content.selectedMonth else null
             runCatching {
                 withContext(Dispatchers.IO) {
                     Pair(
@@ -108,10 +120,12 @@ class StatisticsViewModel @Inject constructor(
                     )
                 }
             }.onSuccess { (line, pie) ->
-                _uiState.value = _uiState.value.copy(
-                    lineChartData = line,
-                    pieChartOut = pie.first,
-                    pieChartIn = pie.second
+                _uiState.value = StatisticsUiState.Content(
+                    data = content.copy(
+                        lineChartData = line,
+                        pieChartOut = pie.first,
+                        pieChartIn = pie.second
+                    )
                 )
             }
         }
@@ -119,9 +133,10 @@ class StatisticsViewModel @Inject constructor(
 
     /** 同步账单后刷新图表 */
     fun refresh() {
-        if (_uiState.value.isRefreshing) return
+        if (_uiState.value is StatisticsUiState.Refreshing) return
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isRefreshing = true)
+            val content = currentContent()
+            _uiState.value = StatisticsUiState.Refreshing(content = content)
             val message = if (!userState.isLoggedIn.value) {
                 navigate(routeInterceptor.getLoginRoute())
                 "请先登录后再刷新统计页，正在跳转登录"
@@ -135,7 +150,7 @@ class StatisticsViewModel @Inject constructor(
                 )
             }
             _snackbarMessages.emit(message)
-            _uiState.value = _uiState.value.copy(isRefreshing = false)
+            _uiState.value = StatisticsUiState.Content(data = content)
             loadChartData()
         }
     }

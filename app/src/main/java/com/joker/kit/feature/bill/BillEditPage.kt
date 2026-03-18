@@ -25,9 +25,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.joker.kit.core.designsystem.theme.AppTheme
 import com.joker.kit.core.model.entity.Bill
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -183,6 +185,45 @@ fun BillEditPage(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(bottom = 12.dp)
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun BillEditPagePreview() {
+    val mockState = BillEditableState(
+        amount = "100.00",
+        comment = "午餐",
+        datetime = "2025-03-18 12:00:00",
+        category = "餐饮",
+        name = "外卖",
+        transactionPartner = "美团",
+        type = Bill.TYPE_OUT
+    )
+    AppTheme {
+        BillEditPage(bill = mockState)
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun BillEditDialogPreview() {
+    val mockState = BillEditableState(
+        amount = "100.00",
+        comment = "午餐",
+        datetime = "2025-03-18 12:00:00",
+        category = "餐饮",
+        name = "外卖",
+        transactionPartner = "美团",
+        type = Bill.TYPE_OUT
+    )
+    AppTheme {
+        BillEditDialog(
+            billEditableState = mockState,
+            billEditAction = BillEditAction.ADD,
+            onDismissRequest = {},
+            onConfirm = {}
         )
     }
 }

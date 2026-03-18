@@ -48,6 +48,8 @@ import com.joker.kit.feature.smartadd.viewmodel.SmartAddUiState
 import com.joker.kit.feature.smartadd.viewmodel.SmartAddViewModel
 import java.io.File
 import java.time.LocalDateTime
+import androidx.compose.ui.tooling.preview.Preview
+import com.joker.kit.core.designsystem.theme.AppTheme
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.flow.collectLatest
 
@@ -111,14 +113,24 @@ internal fun SmartAddScreen(
             .onFailure { onSetRecording(false) }
     }
 
-    if (uiState.editableState != null) {
+    val editableState = (uiState as? SmartAddUiState.Editing)?.editableState
+    if (editableState != null) {
         BillEditDialog(
-            billEditableState = uiState.editableState,
+            billEditableState = editableState,
             billEditAction = BillEditAction.ADD,
             onDismissRequest = onDismissEditDialog,
             onConfirm = onConfirmSave
         )
     }
+
+    val inputText = when (uiState) {
+        is SmartAddUiState.Idle -> uiState.inputText
+        is SmartAddUiState.Recording -> uiState.inputText
+        is SmartAddUiState.Loading -> uiState.inputText
+        is SmartAddUiState.Editing -> uiState.inputText
+    }
+    val isRecording = uiState is SmartAddUiState.Recording
+    val isLoading = uiState is SmartAddUiState.Loading
 
     AppScaffold(
         titleText = "智能添加",
@@ -137,13 +149,13 @@ internal fun SmartAddScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 OutlinedTextField(
-                    value = uiState.inputText,
+                    value = inputText,
                     onValueChange = onInputChange,
                     label = { AppText(text = "输入描述后自动生成账单") },
                     trailingIcon = {
                         IconButton(
                             onClick = onGenerateClick,
-                            enabled = uiState.inputText.isNotBlank() && !uiState.isLoading
+                            enabled = inputText.isNotBlank() && !isLoading
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Done,
@@ -161,17 +173,17 @@ internal fun SmartAddScreen(
                         modifier = Modifier
                             .size(92.dp)
                             .background(
-                                color = if (uiState.isRecording) {
+                                color = if (isRecording) {
                                     MaterialTheme.colorScheme.errorContainer
                                 } else {
                                     MaterialTheme.colorScheme.surfaceVariant
                                 },
                                 shape = CircleShape
                             )
-                            .pointerInput(uiState.isRecording) {
+                            .pointerInput(isRecording) {
                                 detectTapGestures(
                                     onPress = {
-                                        if (!uiState.isRecording) {
+                                        if (!isRecording) {
                                             val granted = ContextCompat.checkSelfPermission(
                                                 context,
                                                 Manifest.permission.RECORD_AUDIO
@@ -189,7 +201,7 @@ internal fun SmartAddScreen(
                                         try {
                                             awaitRelease()
                                         } finally {
-                                            if (uiState.isRecording) {
+                                            if (isRecording) {
                                                 recorder.stop()
                                                 onSetRecording(false)
                                                 currentAudioFile?.let { file ->
@@ -203,14 +215,14 @@ internal fun SmartAddScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         AppText(
-                            text = if (uiState.isRecording) "松开识别" else "按住语音",
+                            text = if (isRecording) "松开识别" else "按住语音",
                             color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
             }
 
-            if (uiState.isLoading) {
+            if (isLoading) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -221,6 +233,24 @@ internal fun SmartAddScreen(
                 }
             }
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun SmartAddScreenPreview() {
+    AppTheme {
+        SmartAddScreen(
+            uiState = SmartAddUiState.Idle(inputText = "今天中午点外卖花了20"),
+            snackbarHostState = remember { SnackbarHostState() },
+            onBack = {},
+            onInputChange = {},
+            onGenerateClick = {},
+            onSetRecording = {},
+            onAudioRecognized = { _, _ -> },
+            onDismissEditDialog = {},
+            onConfirmSave = {}
+        )
     }
 }
 

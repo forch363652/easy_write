@@ -65,7 +65,7 @@ internal fun MainRoute(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun MainScreen(
-    uiState: MainUiState = MainUiState(),
+    uiState: MainUiState = MainUiState.Content(),
     onTabSelected: (MainTab) -> Unit,
     navController: NavController = NavController(LocalContext.current)
 ) {
@@ -94,9 +94,12 @@ private fun MainScreenContent(
     val pagerState = rememberPagerState(pageCount = { MainTab.allTabs.size })
     val currentPage = pagerState.currentPage
     val activity = LocalContext.current as? Activity
+    val currentTab = when (uiState) {
+        is MainUiState.Content -> uiState.currentTab
+    }
 
-    LaunchedEffect(uiState.currentTab) {
-        val targetPage = uiState.currentTab.index
+    LaunchedEffect(currentTab) {
+        val targetPage = currentTab.index
         if (pagerState.currentPage != targetPage) {
             pagerState.animateScrollToPage(targetPage)
         }
@@ -104,16 +107,16 @@ private fun MainScreenContent(
 
     LaunchedEffect(currentPage) {
         val tab = MainTab.fromIndex(currentPage)
-        if (tab != uiState.currentTab) {
+        if (tab != currentTab) {
             onTabSelected(tab)
         }
     }
 
     // 首页使用浅色状态栏内容（白色图标）匹配头图，其它页使用深色图标。
-    LaunchedEffect(uiState.currentTab) {
+    LaunchedEffect(currentTab) {
         activity?.setWindow(
             isDecorFitsSystemWindows = false,
-            isDarkStatusBarIcon = uiState.currentTab != MainTab.HomePage
+            isDarkStatusBarIcon = currentTab != MainTab.HomePage
         )
     }
 
@@ -121,7 +124,7 @@ private fun MainScreenContent(
         bottomBar = {
             MainBottomBar(
                 tabs = MainTab.allTabs,
-                currentTab = uiState.currentTab,
+                currentTab = currentTab,
                 onTabSelected = onTabSelected
             )
         }
@@ -200,7 +203,7 @@ private fun MainBottomBar(
 internal fun MainScreenPreview() {
     AppTheme {
         MainScreen(
-            uiState = MainUiState(),
+            uiState = MainUiState.Content(),
             onTabSelected = {},
         )
     }
@@ -216,7 +219,7 @@ internal fun MainScreenPreview() {
 internal fun MainScreenPreviewDark() {
     AppTheme(darkTheme = true) {
         MainScreen(
-            uiState = MainUiState(),
+            uiState = MainUiState.Content(),
             onTabSelected = {}
         )
     }

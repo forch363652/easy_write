@@ -16,7 +16,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.tooling.preview.Preview
 import com.joker.kit.R
+import com.joker.kit.core.designsystem.theme.AppTheme
 import java.math.BigDecimal
 
 @Composable
@@ -60,5 +62,17 @@ internal fun HomeSummaryHeader(
                 )
             }
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun HomeSummaryHeaderPreview() {
+    AppTheme {
+        HomeSummaryHeader(
+            topPadding = 0.dp,
+            totalOut = BigDecimal("1234.56"),
+            totalIn = BigDecimal("5678.90")
+        )
     }
 }

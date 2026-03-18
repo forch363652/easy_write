@@ -52,6 +52,9 @@ import com.joker.kit.feature.imagerecognize.viewmodel.ImageRecognizeUiState
 import com.joker.kit.feature.imagerecognize.viewmodel.ImageRecognizeViewModel
 import java.io.File
 import java.time.LocalDateTime
+import androidx.compose.ui.tooling.preview.Preview
+import com.joker.kit.core.designsystem.theme.AppTheme
+import com.joker.kit.feature.imagerecognize.viewmodel.displayImageFiles
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.flow.collectLatest
 
@@ -117,7 +120,7 @@ internal fun ImageRecognizePickerRoute(
             )
             AppText(text = "拍照或多选图片后进入识别预览")
             AppText(
-                text = "已选 ${uiState.imageFiles.size} 张",
+                text = "已选 ${uiState.displayImageFiles().size} 张",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 6.dp)
             )
@@ -164,7 +167,8 @@ internal fun ImageRecognizePreviewRoute(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
-    val pagerState = rememberPagerState(pageCount = { uiState.imageFiles.size })
+    val imageFiles = uiState.displayImageFiles()
+    val pagerState = rememberPagerState(pageCount = { imageFiles.size })
 
     LaunchedEffect(Unit) {
         viewModel.messages.collectLatest { msg ->
@@ -172,13 +176,13 @@ internal fun ImageRecognizePreviewRoute(
         }
     }
 
-    LaunchedEffect(pagerState.currentPage, uiState.imageFiles.size) {
-        if (uiState.imageFiles.isNotEmpty()) {
-            viewModel.updateCurrentIndex(pagerState.currentPage.coerceIn(0, uiState.imageFiles.lastIndex))
+    LaunchedEffect(pagerState.currentPage, imageFiles.size) {
+        if (imageFiles.isNotEmpty()) {
+            viewModel.updateCurrentIndex(pagerState.currentPage.coerceIn(0, imageFiles.lastIndex))
         }
     }
 
-    val editableState = uiState.editableState
+    val editableState = (uiState as? ImageRecognizeUiState.Editing)?.editableState
     if (editableState != null) {
         BillEditDialog(
             billEditableState = editableState,
@@ -193,7 +197,7 @@ internal fun ImageRecognizePreviewRoute(
         onBackClick = viewModel::back,
         snackbarHostState = snackbarHostState
     ) {
-        if (uiState.imageFiles.isEmpty()) {
+        if (imageFiles.isEmpty()) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -223,7 +227,7 @@ internal fun ImageRecognizePreviewRoute(
                         .fillMaxWidth()
                         .weight(1f)
                 ) { page ->
-                    val file = uiState.imageFiles[page]
+                    val file = imageFiles[page]
                     AsyncImage(
                         model = file,
                         contentDescription = "票据图片",
@@ -237,7 +241,7 @@ internal fun ImageRecognizePreviewRoute(
                     )
                 }
                 AppText(
-                    text = "第 ${pagerState.currentPage + 1}/${uiState.imageFiles.size} 张",
+                    text = "第 ${pagerState.currentPage + 1}/${imageFiles.size} 张",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Row(
@@ -260,7 +264,7 @@ internal fun ImageRecognizePreviewRoute(
                 }
             }
 
-            if (uiState.isLoading) {
+            if (uiState is ImageRecognizeUiState.Loading) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -268,6 +272,82 @@ internal fun ImageRecognizePreviewRoute(
                     contentAlignment = Alignment.Center
                 ) {
                     CircularProgressIndicator()
+                }
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ImageRecognizePickerPreview() {
+    AppTheme {
+        AppScaffold(
+            titleText = "图片识别",
+            onBackClick = {},
+            snackbarHostState = remember { SnackbarHostState() }
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Collections,
+                    contentDescription = null,
+                    modifier = Modifier.size(56.dp),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+                AppText(text = "拍照或多选图片后进入识别预览")
+                AppText(
+                    text = "已选 0 张",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 6.dp)
+                )
+                Row(
+                    modifier = Modifier.padding(top = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Button(onClick = {}) {
+                        Icon(imageVector = Icons.Default.CameraAlt, contentDescription = null)
+                        AppText(text = " 拍照")
+                    }
+                    Button(onClick = {}) {
+                        Icon(imageVector = Icons.Default.Collections, contentDescription = null)
+                        AppText(text = " 相册")
+                    }
+                }
+                Button(onClick = {}, modifier = Modifier.padding(top = 12.dp)) {
+                    Icon(Icons.Default.ArrowForward, contentDescription = null)
+                    AppText(text = " 下一步")
+                }
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ImageRecognizeEmptyPreview() {
+    AppTheme {
+        AppScaffold(
+            titleText = "识别预览",
+            onBackClick = {},
+            snackbarHostState = remember { SnackbarHostState() }
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(16.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    AppText(text = "当前没有图片，请先添加")
+                    Button(onClick = {}, modifier = Modifier.padding(top = 8.dp)) {
+                        AppText(text = "返回选图")
+                    }
                 }
             }
         }

@@ -15,9 +15,11 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-data class FindUiState(
-    val isRefreshing: Boolean = false
-)
+/** 发现页 UI 状态：空闲 / 刷新中 */
+sealed interface FindUiState {
+    data object Idle : FindUiState
+    data object Refreshing : FindUiState
+}
 
 @HiltViewModel
 class FindViewModel @Inject constructor(
@@ -28,17 +30,17 @@ class FindViewModel @Inject constructor(
     navigator = navigator,
     userState = userState
 ) {
-    private val _uiState = MutableStateFlow(FindUiState())
+    private val _uiState = MutableStateFlow<FindUiState>(FindUiState.Idle)
     val uiState: StateFlow<FindUiState> = _uiState.asStateFlow()
 
     private val _snackbarMessages = MutableSharedFlow<String>(extraBufferCapacity = 1)
     val snackbarMessages: SharedFlow<String> = _snackbarMessages.asSharedFlow()
 
     fun refresh() {
-        if (_uiState.value.isRefreshing) return
+        if (_uiState.value is FindUiState.Refreshing) return
 
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isRefreshing = true)
+            _uiState.value = FindUiState.Refreshing
 
             val message = if (!userState.isLoggedIn.value) {
                 navigate(routeInterceptor.getLoginRoute())
@@ -55,7 +57,7 @@ class FindViewModel @Inject constructor(
             }
 
             _snackbarMessages.emit(message)
-            _uiState.value = _uiState.value.copy(isRefreshing = false)
+            _uiState.value = FindUiState.Idle
         }
     }
 }

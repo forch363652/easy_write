@@ -65,7 +65,7 @@ internal fun LoginRoute(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun LoginScreen(
-    uiState: LoginUiState = LoginUiState(),
+    uiState: LoginUiState = LoginUiState.Ready(),
     onAccountChange: (String) -> Unit = {},
     onPasswordChange: (String) -> Unit = {},
     onBackClick: () -> Unit = {},
@@ -96,7 +96,7 @@ internal fun LoginScreen(
  */
 @Composable
 private fun LoginContentView(
-    uiState: LoginUiState = LoginUiState(),
+    uiState: LoginUiState = LoginUiState.Ready(),
     onAccountChange: (String) -> Unit = {},
     onPasswordChange: (String) -> Unit = {},
     onLoginClick: () -> Unit = {},
@@ -104,11 +104,15 @@ private fun LoginContentView(
     onSignUpClick: () -> Unit = {},
 ) {
     var passwordVisible by remember { mutableStateOf(false) }
+    val (account, password, isLoading) = when (uiState) {
+        is LoginUiState.Ready -> Triple(uiState.account, uiState.password, false)
+        is LoginUiState.Loading -> Triple(uiState.account, uiState.password, true)
+    }
     Column(
         modifier = Modifier.padding(SpacePaddingLarge),
     ) {
         OutlinedTextField(
-            value = uiState.account,
+            value = account,
             onValueChange = onAccountChange,
             label = { AppText(text = "账号") },
             singleLine = true,
@@ -116,7 +120,7 @@ private fun LoginContentView(
         )
         Spacer(modifier = Modifier.height(12.dp))
         OutlinedTextField(
-            value = uiState.password,
+            value = password,
             onValueChange = onPasswordChange,
             label = { AppText(text = "密码") },
             singleLine = true,
@@ -133,11 +137,11 @@ private fun LoginContentView(
         )
         Spacer(modifier = Modifier.height(16.dp))
         Button(
-            enabled = !uiState.isLoading,
+            enabled = !isLoading,
             onClick = onLoginClick,
             modifier = Modifier.fillMaxWidth()
         ) {
-            AppText(text = if (uiState.isLoading) "登录中..." else "立即登录")
+            AppText(text = if (isLoading) "登录中..." else "立即登录")
         }
         Spacer(modifier = Modifier.height(8.dp))
         TextButton(

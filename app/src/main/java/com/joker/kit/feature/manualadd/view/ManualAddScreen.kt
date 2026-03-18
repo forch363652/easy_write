@@ -56,10 +56,13 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.joker.kit.R
 import com.joker.kit.core.model.entity.Bill
 import com.joker.kit.core.ui.component.text.AppText
+import com.joker.kit.feature.manualadd.viewmodel.ManualAddForm
 import com.joker.kit.feature.manualadd.viewmodel.ManualAddUiState
 import com.joker.kit.feature.manualadd.viewmodel.ManualAddViewModel
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import androidx.compose.ui.tooling.preview.Preview
+import com.joker.kit.core.designsystem.theme.AppTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
@@ -125,36 +128,41 @@ private fun ManualAddScreen(
     onSave: () -> Unit,
     onClear: () -> Unit
 ) {
-    val categoryList = if (uiState.selectedType == Bill.TYPE_OUT) uiState.outCategories else uiState.inCategories
-    val selectedCategory = if (uiState.selectedCategory.isNotBlank()) uiState.selectedCategory else categoryList.firstOrNull().orEmpty()
+    val form = when (uiState) {
+        is ManualAddUiState.Editing -> uiState.form
+        is ManualAddUiState.Saving -> uiState.form
+    }
+    val isSaving = uiState is ManualAddUiState.Saving
+    val categoryList = if (form.selectedType == Bill.TYPE_OUT) form.outCategories else form.inCategories
+    val selectedCategory = if (form.selectedCategory.isNotBlank()) form.selectedCategory else categoryList.firstOrNull().orEmpty()
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
 
-    LaunchedEffect(uiState.showAmountDialog, uiState.amountDraft) {
-        if (!uiState.showAmountDialog) return@LaunchedEffect
-        if (!uiState.amountDraft.endsWith('.')) return@LaunchedEffect
+    LaunchedEffect(form.showAmountDialog, form.amountDraft) {
+        if (!form.showAmountDialog) return@LaunchedEffect
+        if (!form.amountDraft.endsWith('.')) return@LaunchedEffect
         delay(1200)
         onCompleteTrailingDot()
     }
-    LaunchedEffect(uiState.showAmountDialog) {
-        if (!uiState.showAmountDialog) return@LaunchedEffect
+    LaunchedEffect(form.showAmountDialog) {
+        if (!form.showAmountDialog) return@LaunchedEffect
         focusManager.clearFocus(force = true)
         keyboardController?.hide()
     }
-    LaunchedEffect(categoryList, uiState.selectedCategory) {
-        if (categoryList.isNotEmpty() && uiState.selectedCategory !in categoryList) {
+    LaunchedEffect(categoryList, form.selectedCategory) {
+        if (categoryList.isNotEmpty() && form.selectedCategory !in categoryList) {
             onCategorySelected(categoryList.first())
         }
     }
 
-    if (uiState.showAmountDialog) {
+    if (form.showAmountDialog) {
         AlertDialog(
             onDismissRequest = { onShowAmountDialog(false) },
             title = { AppText(text = "输入金额") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(
-                        value = uiState.amountDraft,
+                        value = form.amountDraft,
                         onValueChange = {},
                         modifier = Modifier.fillMaxWidth(),
                         enabled = false,
@@ -195,7 +203,7 @@ private fun ManualAddScreen(
                     .padding(innerPadding)
             ) {
                 HeaderSection(
-                    uiState = uiState,
+                    form = form,
                     selectedCategory = selectedCategory,
                     onBack = onBack,
                     onTypeChanged = onTypeChanged,
@@ -215,7 +223,7 @@ private fun ManualAddScreen(
                 )
             }
 
-            if (uiState.isSaving) {
+            if (isSaving) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -231,7 +239,7 @@ private fun ManualAddScreen(
 
 @Composable
 private fun HeaderSection(
-    uiState: ManualAddUiState,
+    form: ManualAddForm,
     selectedCategory: String,
     onBack: () -> Unit,
     onTypeChanged: (String) -> Unit,
@@ -268,7 +276,7 @@ private fun HeaderSection(
                 )
             }
             ExpenseIncomeTabs(
-                selectedType = uiState.selectedType,
+                selectedType = form.selectedType,
                 onTypeChanged = onTypeChanged,
                 modifier = Modifier.weight(1f)
             )
@@ -309,7 +317,7 @@ private fun HeaderSection(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 BasicTextField(
-                    value = uiState.name,
+                    value = form.name,
                     onValueChange = { onNameChanged(it.take(4)) },
                     singleLine = true,
                     textStyle = MaterialTheme.typography.titleMedium.copy(
@@ -318,7 +326,7 @@ private fun HeaderSection(
                     ),
                     modifier = Modifier.fillMaxWidth(),
                     decorationBox = { innerTextField ->
-                        if (uiState.name.isBlank()) {
+                        if (form.name.isBlank()) {
                             Text("账目名称", color = inactiveTextColor, style = MaterialTheme.typography.titleMedium)
                         }
                         innerTextField()
@@ -326,7 +334,7 @@ private fun HeaderSection(
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = uiState.date.format(headerDateFormatter),
+                        text = form.date.format(headerDateFormatter),
                         color = Color.White,
                         modifier = Modifier.clickable {
                             DatePickerDialog(
@@ -334,9 +342,9 @@ private fun HeaderSection(
                                 { _, year, month, dayOfMonth ->
                                     onDateChanged(LocalDate.of(year, month + 1, dayOfMonth))
                                 },
-                                uiState.date.year,
-                                uiState.date.monthValue - 1,
-                                uiState.date.dayOfMonth
+                                form.date.year,
+                                form.date.monthValue - 1,
+                                form.date.dayOfMonth
                             ).show()
                         }
                     )
@@ -355,12 +363,12 @@ private fun HeaderSection(
                         .padding(horizontal = 10.dp, vertical = 8.dp)
                 ) {
                     BasicTextField(
-                        value = uiState.comment,
+                        value = form.comment,
                         onValueChange = onCommentChanged,
                         textStyle = MaterialTheme.typography.bodyMedium.copy(color = categoryLabelColor),
                         modifier = Modifier.fillMaxWidth(),
                         decorationBox = { innerTextField ->
-                            if (uiState.comment.isBlank()) {
+                            if (form.comment.isBlank()) {
                                 Text("请输入备注", color = categoryLabelColor.copy(alpha = 0.8f))
                             }
                             innerTextField()
@@ -384,7 +392,7 @@ private fun HeaderSection(
                     )
                 }
                 Text(
-                    text = uiState.amount,
+                    text = form.amount,
                     color = headerTextColor,
                     fontSize = 30.sp,
                     fontWeight = FontWeight.Bold,
@@ -574,5 +582,37 @@ private fun categoryIcons(category: String): Pair<Int, Int> {
         "礼金" -> R.drawable.lijin to R.drawable.lijin1
         "转账" -> R.drawable.zhuanzhang to R.drawable.zhuanzhang1
         else -> R.drawable.category to R.drawable.category
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ManualAddScreenPreview() {
+    val mockForm = ManualAddForm(
+        outCategories = listOf("餐饮", "交通", "购物"),
+        inCategories = listOf("工资", "兼职"),
+        selectedCategory = "餐饮"
+    )
+    val mockState = ManualAddUiState.Editing(form = mockForm)
+    AppTheme {
+        ManualAddScreen(
+            uiState = mockState,
+            snackbarHostState = remember { SnackbarHostState() },
+            onBack = {},
+            onTypeChanged = {},
+            onCategorySelected = {},
+            onNameChanged = {},
+            onCommentChanged = {},
+            onDateChanged = {},
+            onShowAmountDialog = {},
+            onAmountDraftChanged = {},
+            onCalculatorInput = {},
+            onCalculatorDelete = {},
+            onCalculatorClear = {},
+            onCompleteTrailingDot = {},
+            onConfirmAmount = {},
+            onSave = {},
+            onClear = {}
+        )
     }
 }

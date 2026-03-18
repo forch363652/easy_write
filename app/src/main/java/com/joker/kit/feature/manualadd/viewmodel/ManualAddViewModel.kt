@@ -22,7 +22,8 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-data class ManualAddUiState(
+/** 手动记账表单数据 */
+data class ManualAddForm(
     val selectedType: String = Bill.TYPE_OUT,
     val outCategories: List<String> = emptyList(),
     val inCategories: List<String> = emptyList(),
@@ -33,9 +34,14 @@ data class ManualAddUiState(
     val name: String = "",
     val comment: String = "",
     val transactionPartner: String = "",
-    val date: LocalDate = LocalDate.now(),
-    val isSaving: Boolean = false
+    val date: LocalDate = LocalDate.now()
 )
+
+/** 手动记账页 UI 状态：编辑中 / 保存中 */
+sealed interface ManualAddUiState {
+    data class Editing(val form: ManualAddForm = ManualAddForm()) : ManualAddUiState
+    data class Saving(val form: ManualAddForm) : ManualAddUiState
+}
 
 @HiltViewModel
 class ManualAddViewModel @Inject constructor(
@@ -46,8 +52,13 @@ class ManualAddViewModel @Inject constructor(
     navigator = navigator,
     userState = userState
 ) {
-    private val _uiState = MutableStateFlow(ManualAddUiState())
+    private val _uiState = MutableStateFlow<ManualAddUiState>(ManualAddUiState.Editing())
     val uiState: StateFlow<ManualAddUiState> = _uiState.asStateFlow()
+
+    private fun currentForm(): ManualAddForm = when (val s = _uiState.value) {
+        is ManualAddUiState.Editing -> s.form
+        is ManualAddUiState.Saving -> s.form
+    }
 
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 1)
     val messages: SharedFlow<String> = _messages.asSharedFlow()
@@ -62,46 +73,52 @@ class ManualAddViewModel @Inject constructor(
     }
 
     fun onTypeChanged(type: String) {
-        val categories = if (type == Bill.TYPE_OUT) uiState.value.outCategories else uiState.value.inCategories
-        _uiState.value = _uiState.value.copy(
-            selectedType = type,
-            selectedCategory = categories.firstOrNull().orEmpty()
+        val form = currentForm()
+        val categories = if (type == Bill.TYPE_OUT) form.outCategories else form.inCategories
+        _uiState.value = ManualAddUiState.Editing(
+            form = form.copy(
+                selectedType = type,
+                selectedCategory = categories.firstOrNull().orEmpty()
+            )
         )
     }
 
     fun onCategorySelected(category: String) {
-        _uiState.value = _uiState.value.copy(selectedCategory = category)
+        _uiState.value = ManualAddUiState.Editing(form = currentForm().copy(selectedCategory = category))
     }
 
     fun onNameChanged(value: String) {
-        _uiState.value = _uiState.value.copy(name = value)
+        _uiState.value = ManualAddUiState.Editing(form = currentForm().copy(name = value))
     }
 
     fun onCommentChanged(value: String) {
-        _uiState.value = _uiState.value.copy(comment = value)
+        _uiState.value = ManualAddUiState.Editing(form = currentForm().copy(comment = value))
     }
 
     fun onTransactionPartnerChanged(value: String) {
-        _uiState.value = _uiState.value.copy(transactionPartner = value)
+        _uiState.value = ManualAddUiState.Editing(form = currentForm().copy(transactionPartner = value))
     }
 
     fun onDateChanged(value: LocalDate) {
-        _uiState.value = _uiState.value.copy(date = value)
+        _uiState.value = ManualAddUiState.Editing(form = currentForm().copy(date = value))
     }
 
     fun showAmountDialog(show: Boolean) {
-        _uiState.value = _uiState.value.copy(
-            showAmountDialog = show,
-            amountDraft = if (show) uiState.value.amount else uiState.value.amountDraft
+        val form = currentForm()
+        _uiState.value = ManualAddUiState.Editing(
+            form = form.copy(
+                showAmountDialog = show,
+                amountDraft = if (show) form.amount else form.amountDraft
+            )
         )
     }
 
     fun onAmountDraftChanged(value: String) {
-        _uiState.value = _uiState.value.copy(amountDraft = value)
+        _uiState.value = ManualAddUiState.Editing(form = currentForm().copy(amountDraft = value))
     }
 
     fun onCalculatorInput(token: String) {
-        val current = uiState.value.amountDraft
+        val current = currentForm().amountDraft
         if (token.isBlank()) return
         val tokenChar = token.singleOrNull()
 
@@ -114,20 +131,20 @@ class ManualAddViewModel @Inject constructor(
                 _messages.tryEmit("运算符输入无效")
                 return
             }
-            _uiState.value = _uiState.value.copy(amountDraft = current + token)
+            _uiState.value = ManualAddUiState.Editing(form = currentForm().copy(amountDraft = current + token))
             return
         }
 
         if (token == ".") {
             if (current.lastOrNull() in operators || current.isBlank()) {
-                _uiState.value = _uiState.value.copy(amountDraft = "$current${if (current.endsWithAnyOperator()) "" else ""}0.")
+                _uiState.value = ManualAddUiState.Editing(form = currentForm().copy(amountDraft = "$current${if (current.endsWithAnyOperator()) "" else ""}0."))
                 return
             }
             if (current.currentNumberHasDot()) {
                 _messages.tryEmit("当前数字已包含小数点")
                 return
             }
-            _uiState.value = _uiState.value.copy(amountDraft = current + ".")
+            _uiState.value = ManualAddUiState.Editing(form = currentForm().copy(amountDraft = current + "."))
             return
         }
 
@@ -141,88 +158,94 @@ class ManualAddViewModel @Inject constructor(
                 _messages.tryEmit("输入过长")
                 return
             }
-            _uiState.value = _uiState.value.copy(amountDraft = next)
+            _uiState.value = ManualAddUiState.Editing(form = currentForm().copy(amountDraft = next))
         }
     }
 
     fun onCalculatorDelete() {
-        val current = uiState.value.amountDraft
+        val current = currentForm().amountDraft
         val next = current.dropLast(1).ifBlank { "0" }
-        _uiState.value = _uiState.value.copy(amountDraft = next)
+        _uiState.value = ManualAddUiState.Editing(form = currentForm().copy(amountDraft = next))
     }
 
     fun onCalculatorClear() {
-        _uiState.value = _uiState.value.copy(amountDraft = "0")
+        _uiState.value = ManualAddUiState.Editing(form = currentForm().copy(amountDraft = "0"))
     }
 
     fun completeTrailingDotIfNeeded() {
-        val current = uiState.value.amountDraft
+        val current = currentForm().amountDraft
         if (!current.endsWith('.')) return
-        _uiState.value = _uiState.value.copy(amountDraft = "${current}00")
+        _uiState.value = ManualAddUiState.Editing(form = currentForm().copy(amountDraft = "${current}00"))
     }
 
     fun confirmAmount() {
-        val expression = uiState.value.amountDraft.trim()
+        val form = currentForm()
+        val expression = form.amountDraft.trim()
         if (expression.isBlank() || expression.last() in operators || expression.last() == '.') {
             _messages.tryEmit("表达式不完整")
             return
         }
 
-        val parsed = ExpressionEvaluator.evaluateOrNull(uiState.value.amountDraft)
-            ?: uiState.value.amountDraft.toBigDecimalOrNull()
+        val parsed = ExpressionEvaluator.evaluateOrNull(form.amountDraft)
+            ?: form.amountDraft.toBigDecimalOrNull()
         if (parsed == null || parsed < BigDecimal.ZERO) {
             _messages.tryEmit("请输入有效金额")
             return
         }
-        _uiState.value = _uiState.value.copy(
-            amount = parsed.setScale(2, RoundingMode.HALF_UP).toPlainString(),
-            showAmountDialog = false
+        _uiState.value = ManualAddUiState.Editing(
+            form = form.copy(
+                amount = parsed.setScale(2, RoundingMode.HALF_UP).toPlainString(),
+                showAmountDialog = false
+            )
         )
     }
 
     fun clearForm() {
-        val categories = if (uiState.value.selectedType == Bill.TYPE_OUT) uiState.value.outCategories else uiState.value.inCategories
-        _uiState.value = _uiState.value.copy(
-            selectedCategory = categories.firstOrNull().orEmpty(),
-            amount = "0.00",
-            amountDraft = "0.00",
-            showAmountDialog = false,
-            name = "",
-            comment = "",
-            transactionPartner = "",
-            date = LocalDate.now()
+        val form = currentForm()
+        val categories = if (form.selectedType == Bill.TYPE_OUT) form.outCategories else form.inCategories
+        _uiState.value = ManualAddUiState.Editing(
+            form = form.copy(
+                selectedCategory = categories.firstOrNull().orEmpty(),
+                amount = "0.00",
+                amountDraft = "0.00",
+                showAmountDialog = false,
+                name = "",
+                comment = "",
+                transactionPartner = "",
+                date = LocalDate.now()
+            )
         )
     }
 
     fun save() {
-        val state = uiState.value
-        val amountDecimal = state.amount.toBigDecimalOrNull()
+        val form = currentForm()
+        val amountDecimal = form.amount.toBigDecimalOrNull()
         if (amountDecimal == null || amountDecimal < BigDecimal.ZERO) {
             _messages.tryEmit("金额格式不正确")
             return
         }
-        if (state.selectedCategory.isBlank()) {
+        if (form.selectedCategory.isBlank()) {
             _messages.tryEmit("请选择分类")
             return
         }
 
         val bill = Bill(
             amount = amountDecimal,
-            comment = state.comment.trim(),
-            datetime = state.date.atTime(LocalDateTime.now().toLocalTime()),
-            date = state.date,
-            category = state.selectedCategory,
-            transactionPartner = state.transactionPartner.trim(),
-            name = state.name.trim().ifBlank { state.selectedCategory },
-            type = state.selectedType
+            comment = form.comment.trim(),
+            datetime = form.date.atTime(LocalDateTime.now().toLocalTime()),
+            date = form.date,
+            category = form.selectedCategory,
+            transactionPartner = form.transactionPartner.trim(),
+            name = form.name.trim().ifBlank { form.selectedCategory },
+            type = form.selectedType
         )
 
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isSaving = true)
+            _uiState.value = ManualAddUiState.Saving(form = form)
             runCatching {
                 billRepository.saveBillAndUpload(bill)
             }.onSuccess {
-                _uiState.value = _uiState.value.copy(isSaving = false)
+                _uiState.value = ManualAddUiState.Editing(form = form)
                 when {
                     it.remoteUploaded -> _messages.emit("保存成功，已同步到云端")
                     it.pendingSync -> _messages.emit("已保存到本地，待网络可用时自动上传")
@@ -230,7 +253,7 @@ class ManualAddViewModel @Inject constructor(
                 }
                 navigateBack()
             }.onFailure {
-                _uiState.value = _uiState.value.copy(isSaving = false)
+                _uiState.value = ManualAddUiState.Editing(form = form)
                 _messages.emit("保存失败: ${it.message}")
             }
         }
@@ -241,14 +264,17 @@ class ManualAddViewModel @Inject constructor(
     }
 
     private fun refreshCategories() {
+        val form = currentForm()
         val outList = defaultOutCategories
         val inList = defaultInCategories
-        val selected = if (_uiState.value.selectedType == Bill.TYPE_OUT) outList.firstOrNull().orEmpty()
+        val selected = if (form.selectedType == Bill.TYPE_OUT) outList.firstOrNull().orEmpty()
         else inList.firstOrNull().orEmpty()
-        _uiState.value = _uiState.value.copy(
-            outCategories = outList,
-            inCategories = inList,
-            selectedCategory = selected
+        _uiState.value = ManualAddUiState.Editing(
+            form = form.copy(
+                outCategories = outList,
+                inCategories = inList,
+                selectedCategory = selected
+            )
         )
     }
 

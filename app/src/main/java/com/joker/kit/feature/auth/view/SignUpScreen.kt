@@ -33,6 +33,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.joker.kit.core.designsystem.theme.AppTheme
 import com.joker.kit.core.ui.component.scaffold.AppScaffold
 import com.joker.kit.core.ui.component.text.AppText
+import com.joker.kit.feature.auth.viewmodel.SignUpForm
 import com.joker.kit.feature.auth.viewmodel.SignUpUiState
 import com.joker.kit.feature.auth.viewmodel.SignUpViewModel
 
@@ -55,7 +56,7 @@ internal fun SignUpRoute(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SignUpScreen(
-    uiState: SignUpUiState = SignUpUiState(),
+    uiState: SignUpUiState = SignUpUiState.Idle(),
     onBackClick: () -> Unit = {},
     onAccountChange: (String) -> Unit = {},
     onCodeChange: (String) -> Unit = {},
@@ -64,6 +65,13 @@ internal fun SignUpScreen(
     onSignUpClick: () -> Unit = {}
 ) {
     var passwordVisible by remember { mutableStateOf(false) }
+    val form = when (uiState) {
+        is SignUpUiState.Idle -> uiState.form
+        is SignUpUiState.SendingCode -> uiState.form
+        is SignUpUiState.Submitting -> uiState.form
+    }
+    val isSendingCode = uiState is SignUpUiState.SendingCode
+    val isSubmitting = uiState is SignUpUiState.Submitting
     AppScaffold(
         titleText = "注册登录",
         onBackClick = onBackClick
@@ -76,7 +84,7 @@ internal fun SignUpScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             OutlinedTextField(
-                value = uiState.account,
+                value = form.account,
                 onValueChange = onAccountChange,
                 label = { AppText(text = "邮箱或账号") },
                 singleLine = true,
@@ -87,20 +95,20 @@ internal fun SignUpScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 OutlinedTextField(
-                    value = uiState.code,
+                    value = form.code,
                     onValueChange = onCodeChange,
                     label = { AppText(text = "验证码") },
                     singleLine = true,
                     modifier = Modifier.weight(1f)
                 )
                 Button(
-                    enabled = !uiState.isSendingCode && uiState.countDownSeconds == 0,
+                    enabled = !isSendingCode && form.countDownSeconds == 0,
                     onClick = onSendCodeClick,
                     modifier = Modifier.padding(top = 8.dp)
                 ) {
-                    val text = if (uiState.countDownSeconds > 0) {
-                        "${uiState.countDownSeconds}s"
-                    } else if (uiState.isSendingCode) {
+                    val text = if (form.countDownSeconds > 0) {
+                        "${form.countDownSeconds}s"
+                    } else if (isSendingCode) {
                         "发送中"
                     } else {
                         "获取验证码"
@@ -109,7 +117,7 @@ internal fun SignUpScreen(
                 }
             }
             OutlinedTextField(
-                value = uiState.password,
+                value = form.password,
                 onValueChange = onPasswordChange,
                 label = { AppText(text = "密码") },
                 singleLine = true,
@@ -130,11 +138,11 @@ internal fun SignUpScreen(
             )
             Spacer(modifier = Modifier.height(8.dp))
             Button(
-                enabled = !uiState.isSubmitting,
+                enabled = !isSubmitting,
                 onClick = onSignUpClick,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                AppText(text = if (uiState.isSubmitting) "提交中..." else "注册并登录")
+                AppText(text = if (isSubmitting) "提交中..." else "注册并登录")
             }
         }
     }

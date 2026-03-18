@@ -14,7 +14,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.joker.kit.core.designsystem.theme.AppTheme
 import java.time.LocalDate
 
 private const val YEAR_RANGE = 10
@@ -117,4 +119,30 @@ internal fun YearMonthPickerDialog(
             TextButton(onClick = onDismissRequest) { Text("取消") }
         }
     )
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun YearPickerDialogPreview() {
+    AppTheme {
+        YearPickerDialog(
+            currentYear = LocalDate.now().year,
+            onSelected = {},
+            onDismissRequest = {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun YearMonthPickerDialogPreview() {
+    val now = LocalDate.now()
+    AppTheme {
+        YearMonthPickerDialog(
+            currentYear = now.year,
+            currentMonth = now.month.value,
+            onSelected = { _, _ -> },
+            onDismissRequest = {}
+        )
+    }
 }

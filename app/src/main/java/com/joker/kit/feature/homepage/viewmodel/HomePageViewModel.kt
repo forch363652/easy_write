@@ -44,11 +44,15 @@ class HomePageViewModel @Inject constructor(
     navigator = navigator,
     userState = userState
 ) {
-    private val _uiState = MutableStateFlow(HomePageUiState())
+    private val _uiState = MutableStateFlow<HomePageUiState>(HomePageUiState.Content())
     val uiState: StateFlow<HomePageUiState> = _uiState.asStateFlow()
 
+    private fun currentContent(): HomePageUiState.Content = when (val s = _uiState.value) {
+        is HomePageUiState.Content -> s
+    }
+
     private val filters = uiState
-        .map { it.filters }
+        .map { (it as? HomePageUiState.Content)?.filters ?: HomeFilters() }
         .distinctUntilChanged()
 
     val pagingBills: Flow<PagingData<Bill>> = filters
@@ -92,53 +96,73 @@ class HomePageViewModel @Inject constructor(
     }
 
     fun onTypeChanged(type: String?) {
-        _uiState.value = _uiState.value.copy(
-            filters = _uiState.value.filters.copy(type = type, category = null)
+        val c = currentContent()
+        _uiState.value = HomePageUiState.Content(
+            filters = c.filters.copy(type = type, category = null),
+            categories = c.categories,
+            activeUser = c.activeUser
         )
         refreshCategories()
     }
 
     fun onCategoryChanged(category: String?) {
-        _uiState.value = _uiState.value.copy(
-            filters = _uiState.value.filters.copy(category = category)
+        val c = currentContent()
+        _uiState.value = HomePageUiState.Content(
+            filters = c.filters.copy(category = category),
+            categories = c.categories,
+            activeUser = c.activeUser
         )
     }
 
     fun toggleOnlyUnsynced() {
-        val current = _uiState.value.filters.onlyUnsynced
-        _uiState.value = _uiState.value.copy(
-            filters = _uiState.value.filters.copy(onlyUnsynced = !current)
+        val c = currentContent()
+        _uiState.value = HomePageUiState.Content(
+            filters = c.filters.copy(onlyUnsynced = !c.filters.onlyUnsynced),
+            categories = c.categories,
+            activeUser = c.activeUser
         )
     }
 
     fun onStartDateChanged(date: LocalDate?) {
-        _uiState.value = _uiState.value.copy(
-            filters = _uiState.value.filters.copy(startDate = date)
+        val c = currentContent()
+        _uiState.value = HomePageUiState.Content(
+            filters = c.filters.copy(startDate = date),
+            categories = c.categories,
+            activeUser = c.activeUser
         )
     }
 
     fun onEndDateChanged(date: LocalDate) {
-        _uiState.value = _uiState.value.copy(
-            filters = _uiState.value.filters.copy(endDate = date)
+        val c = currentContent()
+        _uiState.value = HomePageUiState.Content(
+            filters = c.filters.copy(endDate = date),
+            categories = c.categories,
+            activeUser = c.activeUser
         )
     }
 
     fun setRecentSevenDays() {
+        val c = currentContent()
         val end = LocalDate.now()
-        _uiState.value = _uiState.value.copy(
-            filters = _uiState.value.filters.copy(
+        _uiState.value = HomePageUiState.Content(
+            filters = c.filters.copy(
                 startDate = end.minusDays(6),
                 endDate = end
-            )
+            ),
+            categories = c.categories,
+            activeUser = c.activeUser
         )
     }
 
     fun clearDateRange() {
-        _uiState.value = _uiState.value.copy(
-            filters = _uiState.value.filters.copy(
+        val c = currentContent()
+        _uiState.value = HomePageUiState.Content(
+            filters = c.filters.copy(
                 startDate = null,
                 endDate = LocalDate.now()
-            )
+            ),
+            categories = c.categories,
+            activeUser = c.activeUser
         )
     }
 
@@ -256,11 +280,13 @@ class HomePageViewModel @Inject constructor(
 
     private fun syncMaxDate() {
         viewModelScope.launch {
+            val c = currentContent()
             val maxDate = billRepository.getMaxDate() ?: return@launch
-            val current = _uiState.value.filters.endDate
-            if (maxDate.isAfter(current)) {
-                _uiState.value = _uiState.value.copy(
-                    filters = _uiState.value.filters.copy(endDate = maxDate)
+            if (maxDate.isAfter(c.filters.endDate)) {
+                _uiState.value = HomePageUiState.Content(
+                    filters = c.filters.copy(endDate = maxDate),
+                    categories = c.categories,
+                    activeUser = c.activeUser
                 )
             }
         }
@@ -268,15 +294,24 @@ class HomePageViewModel @Inject constructor(
 
     private fun refreshCategories() {
         viewModelScope.launch {
-            val currentType = _uiState.value.filters.type
-            val categories = billRepository.getAllCategories(currentType)
-            _uiState.value = _uiState.value.copy(categories = categories)
+            val c = currentContent()
+            val categories = billRepository.getAllCategories(c.filters.type)
+            _uiState.value = HomePageUiState.Content(
+                filters = c.filters,
+                categories = categories,
+                activeUser = c.activeUser
+            )
         }
     }
 
     private fun refreshActiveUser() {
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(activeUser = billUserRepository.getActiveUser())
+            val c = currentContent()
+            _uiState.value = HomePageUiState.Content(
+                filters = c.filters,
+                categories = c.categories,
+                activeUser = billUserRepository.getActiveUser()
+            )
         }
     }
 }
@@ -289,8 +324,11 @@ data class HomeFilters(
     val onlyUnsynced: Boolean = false
 )
 
-data class HomePageUiState(
-    val filters: HomeFilters = HomeFilters(),
-    val categories: List<String> = emptyList(),
-    val activeUser: BillUser? = null
-)
+/** 首页 UI 状态：筛选、分类与当前用户 */
+sealed interface HomePageUiState {
+    data class Content(
+        val filters: HomeFilters = HomeFilters(),
+        val categories: List<String> = emptyList(),
+        val activeUser: BillUser? = null
+    ) : HomePageUiState
+}

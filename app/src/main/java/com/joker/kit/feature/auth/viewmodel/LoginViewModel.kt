@@ -39,15 +39,21 @@ class LoginViewModel @Inject constructor(
     navigator = navigator,
     userState = userState
 ) {
-    private val _uiState = MutableStateFlow(LoginUiState())
+    private val _uiState = MutableStateFlow<LoginUiState>(LoginUiState.Ready())
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
 
     fun onAccountChange(value: String) {
-        _uiState.value = _uiState.value.copy(account = value)
+        _uiState.value = when (val s = _uiState.value) {
+            is LoginUiState.Ready -> s.copy(account = value)
+            is LoginUiState.Loading -> LoginUiState.Loading(account = value, password = s.password)
+        }
     }
 
     fun onPasswordChange(value: String) {
-        _uiState.value = _uiState.value.copy(password = value)
+        _uiState.value = when (val s = _uiState.value) {
+            is LoginUiState.Ready -> s.copy(password = value)
+            is LoginUiState.Loading -> LoginUiState.Loading(account = s.account, password = value)
+        }
     }
 
     fun openForgetPassword() {
@@ -62,8 +68,8 @@ class LoginViewModel @Inject constructor(
      * 基于旧项目迁移：账号密码登录前先做 SHA-256 摘要，再接当前项目仓库层
      */
     fun loginByPassword() {
-        val account = _uiState.value.account.trim()
-        val password = _uiState.value.password
+        val account = when (val s = _uiState.value) { is LoginUiState.Ready -> s.account; is LoginUiState.Loading -> s.account }.trim()
+        val password = when (val s = _uiState.value) { is LoginUiState.Ready -> s.password; is LoginUiState.Loading -> s.password }
         if (account.isEmpty()) {
             ToastUtils.show("用户名不能为空")
             return
@@ -72,12 +78,12 @@ class LoginViewModel @Inject constructor(
             ToastUtils.show("密码不能为空")
             return
         }
-        if (_uiState.value.isLoading) return
+        if (_uiState.value is LoginUiState.Loading) return
 
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoading = true)
+            _uiState.value = LoginUiState.Loading(account = account, password = password)
             runCatching {
-                val loginResponse = authRepository.loginWithDigest(account, password).first()
+                val loginResponse = authRepository.loginWithDigest(account.trim(), password).first()
                 val isSuccess = AuthStrictPolicy.isSuccess(loginResponse.code)
                 val auth = loginResponse.data
                 if (!isSuccess) {
@@ -103,13 +109,13 @@ class LoginViewModel @Inject constructor(
                 userState.updateUserState(resolvedAuth, user)
             }.onSuccess {
                 ToastUtils.show("登录成功")
-                _uiState.value = _uiState.value.copy(password = "")
+                _uiState.value = LoginUiState.Ready(account = account, password = "")
                 navigateBack()
             }.onFailure {
                 clearLocalSession()
                 ToastUtils.show(it.message ?: "登录失败")
             }
-            _uiState.value = _uiState.value.copy(isLoading = false)
+            _uiState.value = LoginUiState.Ready(account = account, password = password)
         }
     }
 
@@ -145,8 +151,14 @@ class LoginViewModel @Inject constructor(
     }
 }
 
-data class LoginUiState(
-    val account: String = "",
-    val password: String = "",
-    val isLoading: Boolean = false
-)
+/** 登录页 UI 状态：可编辑 / 登录请求中 */
+sealed interface LoginUiState {
+    data class Ready(
+        val account: String = "",
+        val password: String = ""
+    ) : LoginUiState
+    data class Loading(
+        val account: String = "",
+        val password: String = ""
+    ) : LoginUiState
+}

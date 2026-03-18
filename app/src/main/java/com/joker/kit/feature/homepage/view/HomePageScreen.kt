@@ -123,7 +123,7 @@ internal fun HomePageRoute(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun HomePageScreen(
-    uiState: HomePageUiState = HomePageUiState(),
+    uiState: HomePageUiState = HomePageUiState.Content(),
     totalOut: BigDecimal = BigDecimal.ZERO,
     totalIn: BigDecimal = BigDecimal.ZERO,
     bills: LazyPagingItems<Bill>? = null,
@@ -143,6 +143,8 @@ internal fun HomePageScreen(
     onSync: () -> Unit = {},
     loadCategoryGroups: suspend () -> Categories = { Categories() }
 ) {
+    val content = (uiState as? HomePageUiState.Content) ?: HomePageUiState.Content()
+    val filters = content.filters
     val scope = rememberCoroutineScope()
     var showCategoryDialog by rememberSaveable { mutableStateOf(false) }
     var categoryGroups by remember { mutableStateOf(Categories()) }
@@ -151,8 +153,8 @@ internal fun HomePageScreen(
 
     if (showCategoryDialog) {
         CategoryPickerDialog(
-            currentType = uiState.filters.type,
-            currentCategory = uiState.filters.category,
+            currentType = filters.type,
+            currentCategory = filters.category,
             categories = categoryGroups,
             onDismissRequest = { showCategoryDialog = false },
             onSelected = { type, category ->
@@ -187,7 +189,7 @@ internal fun HomePageScreen(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                text = uiState.filters.category ?: "全部类别",
+                                text = filters.category ?: "全部类别",
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onPrimary
                             )
@@ -207,7 +209,7 @@ internal fun HomePageScreen(
                     }
                     TextButton(onClick = onToggleOnlyUnsynced) {
                         Text(
-                            text = if (uiState.filters.onlyUnsynced) "仅看待同步" else "全部",
+                            text = if (filters.onlyUnsynced) "仅看待同步" else "全部",
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onPrimary
                         )
@@ -233,8 +235,8 @@ internal fun HomePageScreen(
                 totalIn = totalIn
             )
             DateAndTypeSection(
-                startDate = uiState.filters.startDate,
-                endDate = uiState.filters.endDate,
+                startDate = filters.startDate,
+                endDate = filters.endDate,
                 onStartDateChanged = onStartDateChanged,
                 onEndDateChanged = onEndDateChanged
             )
