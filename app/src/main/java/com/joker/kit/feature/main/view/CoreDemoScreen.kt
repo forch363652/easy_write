@@ -8,15 +8,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Card
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import com.joker.kit.core.designsystem.theme.AppTheme
+import com.joker.kit.core.designsystem.theme.AppThemeSurfacePreview
+import com.joker.kit.core.designsystem.theme.AppThemeSurfacePreviewDark
 import com.joker.kit.core.designsystem.theme.SpacePaddingLarge
 import com.joker.kit.core.designsystem.theme.SpaceVerticalMedium
 import com.joker.kit.core.ui.component.text.AppText
@@ -103,10 +102,8 @@ private fun CounterBanner(counter: Int) {
 @Preview(showBackground = true)
 @Composable
 private fun CoreDemoPreview() {
-    AppTheme {
-        Surface(color = MaterialTheme.colorScheme.background) {
-            CoreDemoScreen(cards = DemoCardData.coreCards, counter = 3)
-        }
+    AppThemeSurfacePreview {
+        CoreDemoScreen(cards = DemoCardData.coreCards, counter = 3)
     }
 }
 
@@ -118,9 +115,7 @@ private fun CoreDemoPreview() {
 @Preview(showBackground = true)
 @Composable
 private fun CoreDemoPreviewDark() {
-    AppTheme(darkTheme = true) {
-        Surface(color = MaterialTheme.colorScheme.background) {
-            CoreDemoScreen(cards = DemoCardData.coreCards, counter = 3)
-        }
+    AppThemeSurfacePreviewDark {
+        CoreDemoScreen(cards = DemoCardData.coreCards, counter = 3)
     }
 }

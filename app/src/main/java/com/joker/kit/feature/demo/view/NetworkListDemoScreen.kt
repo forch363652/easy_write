@@ -12,7 +12,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.joker.kit.core.base.state.BaseNetWorkListUiState
 import com.joker.kit.core.base.state.LoadMoreState
-import com.joker.kit.core.designsystem.theme.AppTheme
+import com.joker.kit.core.designsystem.theme.AppThemePreview
+import com.joker.kit.core.designsystem.theme.AppThemePreviewDark
 import com.joker.kit.core.designsystem.theme.ShapeMedium
 import com.joker.kit.core.model.entity.Goods
 import com.joker.kit.core.ui.component.network.BaseNetWorkListView
@@ -160,7 +161,7 @@ private fun GoodsListItem(goods: Goods) {
 @Preview(showBackground = true)
 @Composable
 private fun NetworkListDemoPreview() {
-    AppTheme {
+    AppThemePreview {
         NetworkListDemoScreen(
             uiState = BaseNetWorkListUiState.Success,
             list = previewGoodsList(),
@@ -177,7 +178,7 @@ private fun NetworkListDemoPreview() {
 @Preview(showBackground = true)
 @Composable
 private fun NetworkListDemoPreviewDark() {
-    AppTheme(darkTheme = true) {
+    AppThemePreviewDark {
         NetworkListDemoScreen(
             uiState = BaseNetWorkListUiState.Success,
             list = previewGoodsList(),

@@ -20,7 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import com.joker.kit.core.designsystem.theme.AppTheme
+import com.joker.kit.core.designsystem.theme.AppThemePreview
+import com.joker.kit.core.designsystem.theme.AppThemePreviewDark
 import com.joker.kit.core.designsystem.theme.ShapeMedium
 import com.joker.kit.core.designsystem.theme.SpaceHorizontalSmall
 import com.joker.kit.core.designsystem.theme.SpacePaddingLarge
@@ -218,7 +219,7 @@ private fun CounterCard(
 @Preview(showBackground = true)
 @Composable
 private fun StateManagementPreview() {
-    AppTheme {
+    AppThemePreview {
         StateManagementScreen(count = 5)
     }
 }
@@ -231,7 +232,7 @@ private fun StateManagementPreview() {
 @Preview(showBackground = true)
 @Composable
 private fun StateManagementPreviewDark() {
-    AppTheme(darkTheme = true) {
+    AppThemePreviewDark {
         StateManagementScreen(count = 5)
     }
 }

@@ -6,7 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.foundation.clickable
-import com.joker.kit.core.designsystem.theme.AppTheme
+import com.joker.kit.core.designsystem.theme.AppThemePreview
 import com.joker.kit.core.designsystem.theme.ShapeMedium
 import com.joker.kit.core.ui.component.text.AppText
 import com.joker.kit.core.ui.component.text.TextSize
@@ -48,7 +48,7 @@ fun DemoCard(
 @Preview(showBackground = true)
 @Composable
 private fun DemoCardPreview() {
-    AppTheme {
+    AppThemePreview {
         DemoCard(
             info = DemoCardInfo(
                 title = "示例组件",

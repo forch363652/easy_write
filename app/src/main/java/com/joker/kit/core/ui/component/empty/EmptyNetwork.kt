@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.joker.kit.R
-import com.joker.kit.core.designsystem.theme.AppTheme
+import com.joker.kit.core.designsystem.theme.AppThemePreview
 
 /**
  * 网络连接失败状态视图
@@ -36,7 +36,7 @@ fun EmptyNetwork(
 @Preview(showBackground = true)
 @Composable
 fun EmptyNetworkPreview() {
-    AppTheme {
+    AppThemePreview {
         Empty(
             message = R.string.empty_network,
             icon = R.drawable.ic_empty_network,

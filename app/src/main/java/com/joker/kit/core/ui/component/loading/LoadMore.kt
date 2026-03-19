@@ -25,7 +25,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.joker.kit.R
 import com.joker.kit.core.base.state.LoadMoreState
-import com.joker.kit.core.designsystem.theme.AppTheme
+import com.joker.kit.core.designsystem.theme.AppThemePreview
+import com.joker.kit.core.designsystem.theme.AppThemePreviewDark
 import com.joker.kit.core.ui.component.divider.Divider
 import com.joker.kit.core.ui.component.text.AppText
 import com.joker.kit.core.ui.component.text.TextType
@@ -166,7 +167,7 @@ private fun LoadMoreDivider(modifier: Modifier = Modifier) {
 @Preview(showBackground = true)
 @Composable
 private fun OrderLoadMorePreview() {
-    AppTheme {
+    AppThemePreview {
         Column(
             modifier = Modifier.background(MaterialTheme.colorScheme.background)
         ) {
@@ -207,7 +208,7 @@ private fun OrderLoadMorePreview() {
 @Preview(showBackground = true)
 @Composable
 private fun OrderLoadMorePreviewDark() {
-    AppTheme(darkTheme = true) {
+    AppThemePreviewDark {
         Column(
             modifier = Modifier.background(MaterialTheme.colorScheme.background)
         ) {

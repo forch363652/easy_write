@@ -10,7 +10,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.joker.kit.core.base.state.BaseNetWorkUiState
-import com.joker.kit.core.designsystem.theme.AppTheme
+import com.joker.kit.core.designsystem.theme.AppThemePreview
+import com.joker.kit.core.designsystem.theme.AppThemePreviewDark
 import com.joker.kit.core.designsystem.theme.SpacePaddingMedium
 import com.joker.kit.core.model.entity.Goods
 import com.joker.kit.core.ui.component.network.BaseNetWorkView
@@ -90,7 +91,7 @@ private fun NetworkDemoContent(data: Goods) {
 @Preview(showBackground = true)
 @Composable
 private fun NetworkDemoPreview() {
-    AppTheme {
+    AppThemePreview {
         NetworkDemoScreen(uiState = BaseNetWorkUiState.Success(mockGoods()))
     }
 }
@@ -103,7 +104,7 @@ private fun NetworkDemoPreview() {
 @Preview(showBackground = true)
 @Composable
 private fun NetworkDemoPreviewDark() {
-    AppTheme(darkTheme = true) {
+    AppThemePreviewDark {
         NetworkDemoScreen(uiState = BaseNetWorkUiState.Success(mockGoods()))
     }
 }

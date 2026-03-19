@@ -9,7 +9,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import com.joker.kit.core.designsystem.theme.AppTheme
+import com.joker.kit.core.designsystem.theme.AppThemePreview
+import com.joker.kit.core.designsystem.theme.AppThemePreviewDark
 import com.joker.kit.core.designsystem.theme.SpacePaddingLarge
 import com.joker.kit.core.ui.component.scaffold.AppScaffold
 import com.joker.kit.core.ui.component.text.AppText
@@ -78,7 +79,7 @@ private fun NavigationResultContent(onSendResult: () -> Unit) {
 @Preview(showBackground = true)
 @Composable
 private fun NavigationResultPreview() {
-    AppTheme {
+    AppThemePreview {
         NavigationResultScreen()
     }
 }
@@ -91,7 +92,7 @@ private fun NavigationResultPreview() {
 @Preview(showBackground = true)
 @Composable
 private fun NavigationResultPreviewDark() {
-    AppTheme(darkTheme = true) {
+    AppThemePreviewDark {
         NavigationResultScreen()
     }
 }

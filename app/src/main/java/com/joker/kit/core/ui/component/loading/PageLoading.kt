@@ -11,7 +11,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.joker.kit.R
 import com.joker.kit.core.designsystem.component.SpaceVerticalSmall
-import com.joker.kit.core.designsystem.theme.AppTheme
+import com.joker.kit.core.designsystem.theme.AppThemePreview
 import com.joker.kit.core.ui.component.text.AppText
 import com.joker.kit.core.ui.component.text.TextSize
 
@@ -41,7 +41,7 @@ fun PageLoading(
 @Preview(showBackground = true)
 @Composable
 fun PageLoadingPreview() {
-    AppTheme {
+    AppThemePreview {
         PageLoading()
     }
 }

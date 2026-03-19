@@ -9,7 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.joker.kit.core.designsystem.theme.AppTheme
+import com.joker.kit.core.designsystem.theme.AppThemePreview
 import com.github.aachartmodel.aainfographics.aachartcreator.AAChartModel
 import com.github.aachartmodel.aainfographics.aachartcreator.AAChartType
 import com.github.aachartmodel.aainfographics.aachartcreator.AAChartView
@@ -150,7 +150,7 @@ private fun StatisticsLineChartPreview() {
         outValues = listOf(1200f, 800f, 1500f),
         inValues = listOf(5000f, 5200f, 4800f)
     )
-    AppTheme {
+    AppThemePreview {
         Box(modifier = Modifier.fillMaxWidth().height(200.dp)) {
             StatisticsLineChart(lineChartData = mockData)
         }
@@ -165,7 +165,7 @@ private fun StatisticsPieChartOutPreview() {
         com.joker.kit.feature.main.viewmodel.PieChartSlice("交通", 300f),
         com.joker.kit.feature.main.viewmodel.PieChartSlice("购物", 400f)
     )
-    AppTheme {
+    AppThemePreview {
         Box(modifier = Modifier.fillMaxWidth().height(200.dp)) {
             StatisticsPieChartOut(slices = mockSlices)
         }
@@ -179,7 +179,7 @@ private fun StatisticsPieChartInPreview() {
         com.joker.kit.feature.main.viewmodel.PieChartSlice("工资", 8000f),
         com.joker.kit.feature.main.viewmodel.PieChartSlice("兼职", 500f)
     )
-    AppTheme {
+    AppThemePreview {
         Box(modifier = Modifier.fillMaxWidth().height(200.dp)) {
             StatisticsPieChartIn(slices = mockSlices)
         }

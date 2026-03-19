@@ -49,7 +49,7 @@ import com.joker.kit.feature.smartadd.viewmodel.SmartAddViewModel
 import java.io.File
 import java.time.LocalDateTime
 import androidx.compose.ui.tooling.preview.Preview
-import com.joker.kit.core.designsystem.theme.AppTheme
+import com.joker.kit.core.designsystem.theme.AppThemePreview
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.flow.collectLatest
 
@@ -239,7 +239,7 @@ internal fun SmartAddScreen(
 @Preview(showBackground = true)
 @Composable
 private fun SmartAddScreenPreview() {
-    AppTheme {
+    AppThemePreview {
         SmartAddScreen(
             uiState = SmartAddUiState.Idle(inputText = "今天中午点外卖花了20"),
             snackbarHostState = remember { SnackbarHostState() },

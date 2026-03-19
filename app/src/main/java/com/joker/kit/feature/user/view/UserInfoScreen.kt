@@ -11,7 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import com.joker.kit.core.designsystem.theme.AppTheme
+import com.joker.kit.core.designsystem.theme.AppThemePreview
+import com.joker.kit.core.designsystem.theme.AppThemePreviewDark
 import com.joker.kit.core.designsystem.theme.SpacePaddingLarge
 import com.joker.kit.core.ui.component.scaffold.AppScaffold
 import com.joker.kit.core.ui.component.text.AppText
@@ -87,7 +88,7 @@ private fun UserInfoContentView(
 @Preview(showBackground = true)
 @Composable
 private fun UserInfoScreenPreview() {
-    AppTheme {
+    AppThemePreview {
         UserInfoScreen()
     }
 }
@@ -100,7 +101,7 @@ private fun UserInfoScreenPreview() {
 @Preview(showBackground = true)
 @Composable
 private fun UserInfoScreenPreviewDark() {
-    AppTheme(darkTheme = true) {
+    AppThemePreviewDark {
         UserInfoScreen()
     }
 }

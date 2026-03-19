@@ -16,7 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.joker.kit.core.ui.component.scaffold.AppScaffold
 import androidx.compose.ui.tooling.preview.Preview
-import com.joker.kit.core.designsystem.theme.AppTheme
+import com.joker.kit.core.designsystem.theme.AppThemePreview
 import com.joker.kit.core.ui.component.text.AppText
 import com.joker.kit.core.ui.component.text.TextSize
 
@@ -79,7 +79,7 @@ internal fun SectionPlaceholderPage(
 @Preview(showBackground = true)
 @Composable
 private fun SectionPlaceholderPagePreview() {
-    AppTheme {
+    AppThemePreview {
         SectionPlaceholderPage(
             title = "发现",
             sectionTitle = "发现页能力建设中",

@@ -29,7 +29,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.joker.kit.core.designsystem.theme.AppTheme
+import com.joker.kit.core.designsystem.theme.AppThemePreview
 import com.joker.kit.core.model.entity.Bill
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -201,7 +201,7 @@ private fun BillEditPagePreview() {
         transactionPartner = "美团",
         type = Bill.TYPE_OUT
     )
-    AppTheme {
+    AppThemePreview {
         BillEditPage(bill = mockState)
     }
 }
@@ -218,7 +218,7 @@ private fun BillEditDialogPreview() {
         transactionPartner = "美团",
         type = Bill.TYPE_OUT
     )
-    AppTheme {
+    AppThemePreview {
         BillEditDialog(
             billEditableState = mockState,
             billEditAction = BillEditAction.ADD,

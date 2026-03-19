@@ -22,7 +22,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.joker.kit.core.designsystem.theme.AppTheme
+import com.joker.kit.core.designsystem.theme.AppThemePreview
 import com.joker.kit.core.designsystem.theme.Primary
 import kotlin.math.cos
 import kotlin.math.sin
@@ -148,7 +148,7 @@ fun MiLoadingMobile(
 @Preview(showBackground = true)
 @Composable
 fun MiLoadingWebPreview() {
-    AppTheme {
+    AppThemePreview {
         MiLoadingWeb()
     }
 }
@@ -159,7 +159,7 @@ fun MiLoadingWebPreview() {
 @Preview(showBackground = true)
 @Composable
 fun MiLoadingMobilePreview() {
-    AppTheme {
+    AppThemePreview {
         MiLoadingMobile()
     }
 }

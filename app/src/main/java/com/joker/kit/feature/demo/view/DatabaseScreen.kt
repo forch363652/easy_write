@@ -31,7 +31,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.joker.kit.core.database.entity.DemoEntity
 import com.joker.kit.core.designsystem.component.CenterColumn
-import com.joker.kit.core.designsystem.theme.AppTheme
+import com.joker.kit.core.designsystem.theme.AppThemePreview
+import com.joker.kit.core.designsystem.theme.AppThemePreviewDark
 import com.joker.kit.core.designsystem.theme.ShapeMedium
 import com.joker.kit.core.designsystem.theme.SpaceHorizontalSmall
 import com.joker.kit.core.designsystem.theme.SpacePaddingLarge
@@ -349,7 +350,7 @@ private fun DemoListItem(
 @Preview(showBackground = true)
 @Composable
 private fun DatabasePreview() {
-    AppTheme {
+    AppThemePreview {
         DatabaseScreen(
             title = "标题",
             description = "描述",
@@ -366,7 +367,7 @@ private fun DatabasePreview() {
 @Preview(showBackground = true)
 @Composable
 private fun DatabasePreviewDark() {
-    AppTheme(darkTheme = true) {
+    AppThemePreviewDark {
         DatabaseScreen(
             title = "标题",
             description = "描述",

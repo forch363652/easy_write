@@ -18,7 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.compose.ui.tooling.preview.Preview
-import com.joker.kit.core.designsystem.theme.AppTheme
+import com.joker.kit.core.designsystem.theme.AppThemePreview
+import com.joker.kit.core.designsystem.theme.AppThemePreviewDark
 import com.joker.kit.feature.main.view.component.SectionPlaceholderPage
 import com.joker.kit.feature.main.viewmodel.FindUiState
 import com.joker.kit.feature.main.viewmodel.FindViewModel
@@ -72,7 +73,7 @@ internal fun FindRoute(
 @Preview(showBackground = true)
 @Composable
 private fun FindScreenPreview() {
-    AppTheme {
+    AppThemePreview {
         SectionPlaceholderPage(
             title = "发现",
             sectionTitle = "发现页能力建设中",

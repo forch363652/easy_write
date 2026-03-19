@@ -30,7 +30,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import com.joker.kit.core.designsystem.theme.AppTheme
+import com.joker.kit.core.designsystem.theme.AppThemePreview
 import com.joker.kit.core.ui.component.scaffold.AppScaffold
 import com.joker.kit.core.ui.component.text.AppText
 import com.joker.kit.feature.auth.viewmodel.ForgetPasswordUiState
@@ -169,7 +169,7 @@ internal fun ForgetPasswordScreen(
 @Preview(showBackground = true)
 @Composable
 private fun ForgetPasswordScreenPreview() {
-    AppTheme {
+    AppThemePreview {
         ForgetPasswordScreen()
     }
 }

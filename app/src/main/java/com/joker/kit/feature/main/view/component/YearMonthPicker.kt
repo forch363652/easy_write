@@ -16,7 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.joker.kit.core.designsystem.theme.AppTheme
+import com.joker.kit.core.designsystem.theme.AppThemePreview
 import java.time.LocalDate
 
 private const val YEAR_RANGE = 10
@@ -124,7 +124,7 @@ internal fun YearMonthPickerDialog(
 @Preview(showBackground = true)
 @Composable
 private fun YearPickerDialogPreview() {
-    AppTheme {
+    AppThemePreview {
         YearPickerDialog(
             currentYear = LocalDate.now().year,
             onSelected = {},
@@ -137,7 +137,7 @@ private fun YearPickerDialogPreview() {
 @Composable
 private fun YearMonthPickerDialogPreview() {
     val now = LocalDate.now()
-    AppTheme {
+    AppThemePreview {
         YearMonthPickerDialog(
             currentYear = now.year,
             currentMonth = now.month.value,

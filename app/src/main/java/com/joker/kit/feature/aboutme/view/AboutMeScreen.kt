@@ -30,7 +30,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.painterResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.joker.kit.R
-import com.joker.kit.core.designsystem.theme.AppTheme
+import com.joker.kit.core.designsystem.theme.AppThemePreview
+import com.joker.kit.core.designsystem.theme.AppThemePreviewDark
 import com.joker.kit.core.ui.component.scaffold.AppScaffold
 import com.joker.kit.core.ui.component.text.AppText
 import com.joker.kit.core.ui.component.text.TextSize
@@ -181,7 +182,7 @@ private fun AboutMeContentView() {
 @Preview(showBackground = true)
 @Composable
 private fun AboutMeScreenPreview() {
-    AppTheme {
+    AppThemePreview {
         AboutMeScreen()
     }
 }
@@ -194,7 +195,7 @@ private fun AboutMeScreenPreview() {
 @Preview(showBackground = true)
 @Composable
 private fun AboutMeScreenPreviewDark() {
-    AppTheme(darkTheme = true) {
+    AppThemePreviewDark {
         AboutMeScreen()
     }
 }

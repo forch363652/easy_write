@@ -15,7 +15,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.joker.kit.core.designsystem.component.SpaceHorizontalSmall
-import com.joker.kit.core.designsystem.theme.AppTheme
+import com.joker.kit.core.designsystem.theme.AppThemePreview
 import com.joker.kit.core.ui.component.text.AppText
 import com.joker.kit.core.ui.component.text.TextSize
 
@@ -67,7 +67,7 @@ fun TitleWithLine(
 @Preview(showBackground = true)
 @Composable
 fun TitleWithLinePreview() {
-    AppTheme {
+    AppThemePreview {
         TitleWithLine(text = "标题预览")
     }
 }

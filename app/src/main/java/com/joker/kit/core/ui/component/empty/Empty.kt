@@ -21,7 +21,8 @@ import androidx.compose.ui.unit.dp
 import com.joker.kit.R
 import com.joker.kit.core.designsystem.component.SpaceVerticalSmall
 import com.joker.kit.core.designsystem.component.SpaceVerticalXLarge
-import com.joker.kit.core.designsystem.theme.AppTheme
+import com.joker.kit.core.designsystem.theme.AppThemePreview
+import com.joker.kit.core.designsystem.theme.AppThemePreviewDark
 import com.joker.kit.core.designsystem.theme.SpacePaddingLarge
 
 /**
@@ -99,7 +100,7 @@ fun Empty(
 @Preview(showBackground = true)
 @Composable
 fun EmptyPreview() {
-    AppTheme {
+    AppThemePreview {
         Empty()
     }
 }
@@ -112,7 +113,7 @@ fun EmptyPreview() {
 @Preview(showBackground = true)
 @Composable
 fun EmptyPreviewDark() {
-    AppTheme(darkTheme = true) {
+    AppThemePreviewDark {
         Empty()
     }
 }

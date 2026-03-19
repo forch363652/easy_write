@@ -66,7 +66,7 @@ import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.joker.kit.R
-import com.joker.kit.core.designsystem.theme.AppTheme
+import com.joker.kit.core.designsystem.theme.AppThemePreview
 import com.joker.kit.core.model.entity.Bill
 import com.joker.kit.core.util.toast.ToastUtils
 import com.joker.kit.feature.bill.BillEditAction
@@ -633,7 +633,7 @@ private fun showSystemDatePicker(
 @Preview(showBackground = true)
 @Composable
 private fun HomePageScreenPreview() {
-    AppTheme {
+    AppThemePreview {
         Box(
             modifier = Modifier
                 .fillMaxSize()

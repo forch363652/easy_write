@@ -53,7 +53,7 @@ import com.joker.kit.feature.imagerecognize.viewmodel.ImageRecognizeViewModel
 import java.io.File
 import java.time.LocalDateTime
 import androidx.compose.ui.tooling.preview.Preview
-import com.joker.kit.core.designsystem.theme.AppTheme
+import com.joker.kit.core.designsystem.theme.AppThemePreview
 import com.joker.kit.feature.imagerecognize.viewmodel.displayImageFiles
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.flow.collectLatest
@@ -281,7 +281,7 @@ internal fun ImageRecognizePreviewRoute(
 @Preview(showBackground = true)
 @Composable
 private fun ImageRecognizePickerPreview() {
-    AppTheme {
+    AppThemePreview {
         AppScaffold(
             titleText = "图片识别",
             onBackClick = {},
@@ -331,7 +331,7 @@ private fun ImageRecognizePickerPreview() {
 @Preview(showBackground = true)
 @Composable
 private fun ImageRecognizeEmptyPreview() {
-    AppTheme {
+    AppThemePreview {
         AppScaffold(
             titleText = "识别预览",
             onBackClick = {},

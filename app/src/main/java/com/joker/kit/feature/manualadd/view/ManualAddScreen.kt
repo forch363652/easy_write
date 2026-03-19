@@ -62,7 +62,7 @@ import com.joker.kit.feature.manualadd.viewmodel.ManualAddViewModel
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import androidx.compose.ui.tooling.preview.Preview
-import com.joker.kit.core.designsystem.theme.AppTheme
+import com.joker.kit.core.designsystem.theme.AppThemePreview
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
@@ -594,7 +594,7 @@ private fun ManualAddScreenPreview() {
         selectedCategory = "餐饮"
     )
     val mockState = ManualAddUiState.Editing(form = mockForm)
-    AppTheme {
+    AppThemePreview {
         ManualAddScreen(
             uiState = mockState,
             snackbarHostState = remember { SnackbarHostState() },

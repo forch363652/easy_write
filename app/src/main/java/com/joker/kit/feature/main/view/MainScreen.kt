@@ -26,7 +26,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
-import com.joker.kit.core.designsystem.theme.AppTheme
+import com.joker.kit.core.designsystem.theme.AppThemePreview
+import com.joker.kit.core.designsystem.theme.AppThemePreviewDark
 import com.joker.kit.core.ui.component.text.AppText
 import com.joker.kit.core.ui.component.text.TextSize
 import com.joker.kit.core.util.window.setWindow
@@ -201,7 +202,7 @@ private fun MainBottomBar(
 @Preview(showBackground = true)
 @Composable
 internal fun MainScreenPreview() {
-    AppTheme {
+    AppThemePreview {
         MainScreen(
             uiState = MainUiState.Content(),
             onTabSelected = {},
@@ -217,7 +218,7 @@ internal fun MainScreenPreview() {
 @Preview(showBackground = true)
 @Composable
 internal fun MainScreenPreviewDark() {
-    AppTheme(darkTheme = true) {
+    AppThemePreviewDark {
         MainScreen(
             uiState = MainUiState.Content(),
             onTabSelected = {}

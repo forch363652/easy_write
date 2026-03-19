@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.joker.kit.R
-import com.joker.kit.core.designsystem.theme.AppTheme
+import com.joker.kit.core.designsystem.theme.AppThemePreview
 
 /**
  * 暂无数据状态视图
@@ -36,7 +36,7 @@ fun EmptyData(
 @Preview(showBackground = true)
 @Composable
 fun EmptyDataPreview() {
-    AppTheme {
+    AppThemePreview {
         Empty(
             message = R.string.empty_data,
             icon = R.drawable.ic_empty_data,

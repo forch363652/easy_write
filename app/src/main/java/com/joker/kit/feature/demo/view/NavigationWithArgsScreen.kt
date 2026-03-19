@@ -4,7 +4,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import com.joker.kit.core.designsystem.theme.AppTheme
+import com.joker.kit.core.designsystem.theme.AppThemePreview
+import com.joker.kit.core.designsystem.theme.AppThemePreviewDark
 import com.joker.kit.core.ui.component.scaffold.AppScaffold
 import com.joker.kit.core.ui.component.text.AppText
 import com.joker.kit.feature.demo.viewmodel.NavigationWithArgsViewModel
@@ -65,7 +66,7 @@ private fun NavigationWithArgsContent(goodsId: Long) {
 @Preview(showBackground = true)
 @Composable
 private fun NavigationWithArgsPreview() {
-    AppTheme {
+    AppThemePreview {
         NavigationWithArgsScreen(goodsId = 1)
     }
 }
@@ -78,7 +79,7 @@ private fun NavigationWithArgsPreview() {
 @Preview(showBackground = true)
 @Composable
 private fun NavigationWithArgsPreviewDark() {
-    AppTheme(darkTheme = true) {
+    AppThemePreviewDark {
         NavigationWithArgsScreen(goodsId = 1)
     }
 }

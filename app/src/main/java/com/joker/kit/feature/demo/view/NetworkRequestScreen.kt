@@ -14,7 +14,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import com.joker.kit.core.designsystem.theme.AppTheme
+import com.joker.kit.core.designsystem.theme.AppThemePreview
+import com.joker.kit.core.designsystem.theme.AppThemePreviewDark
 import com.joker.kit.core.designsystem.theme.SpacePaddingLarge
 import com.joker.kit.core.designsystem.theme.SpacePaddingMedium
 import com.joker.kit.core.model.entity.Goods
@@ -143,7 +144,7 @@ private fun mockGoods() = Goods(
 @Preview(showBackground = true)
 @Composable
 private fun NetworkRequestPreview() {
-    AppTheme {
+    AppThemePreview {
         NetworkRequestScreen(
             goods = mockGoods(),
         )
@@ -158,7 +159,7 @@ private fun NetworkRequestPreview() {
 @Preview(showBackground = true)
 @Composable
 private fun NetworkRequestPreviewDark() {
-    AppTheme(darkTheme = true) {
+    AppThemePreviewDark {
         NetworkRequestScreen(
             goods = mockGoods(),
         )

@@ -24,7 +24,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import com.joker.kit.core.designsystem.theme.AppTheme
+import com.joker.kit.core.designsystem.theme.AppThemePreview
+import com.joker.kit.core.designsystem.theme.AppThemePreviewDark
 import com.joker.kit.core.designsystem.theme.ShapeMedium
 import com.joker.kit.core.designsystem.theme.SpaceHorizontalSmall
 import com.joker.kit.core.designsystem.theme.SpacePaddingLarge
@@ -278,7 +279,7 @@ private fun UserCard(
 @Preview(showBackground = true)
 @Composable
 private fun LocalStoragePreview() {
-    AppTheme {
+    AppThemePreview {
         LocalStorageScreen(
             userId = "1",
             nickName = "预览用户",
@@ -296,7 +297,7 @@ private fun LocalStoragePreview() {
 @Preview(showBackground = true)
 @Composable
 private fun LocalStoragePreviewDark() {
-    AppTheme(darkTheme = true) {
+    AppThemePreviewDark {
         LocalStorageScreen(
             userId = "1",
             nickName = "预览用户",

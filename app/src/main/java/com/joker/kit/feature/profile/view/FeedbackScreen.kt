@@ -20,7 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import com.joker.kit.core.designsystem.theme.AppTheme
+import com.joker.kit.core.designsystem.theme.AppThemePreview
 import com.joker.kit.core.ui.component.scaffold.AppScaffold
 import com.joker.kit.core.ui.component.text.AppText
 import com.joker.kit.feature.profile.viewmodel.FeedbackViewModel
@@ -96,7 +96,7 @@ internal fun FeedbackScreen(
 @Preview(showBackground = true)
 @Composable
 private fun FeedbackScreenPreview() {
-    AppTheme {
+    AppThemePreview {
         FeedbackScreen()
     }
 }

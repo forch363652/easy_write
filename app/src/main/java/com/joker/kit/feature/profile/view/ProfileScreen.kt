@@ -52,7 +52,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.joker.kit.core.model.entity.AppVersionData
-import com.joker.kit.core.designsystem.theme.AppTheme
+import com.joker.kit.core.designsystem.theme.AppThemePreview
+import com.joker.kit.core.designsystem.theme.AppThemePreviewDark
 import com.joker.kit.core.ui.component.scaffold.AppScaffold
 import com.joker.kit.core.ui.component.text.AppText
 import com.joker.kit.core.ui.component.text.TextSize
@@ -446,7 +447,7 @@ private fun ProfileItemWithSwitch(
 @Preview(showBackground = true)
 @Composable
 private fun ProfileScreenPreview() {
-    AppTheme {
+    AppThemePreview {
         Scaffold {
             ProfileScreen(
                 isLoggedIn = true,

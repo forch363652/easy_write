@@ -53,7 +53,7 @@ import com.joker.kit.feature.main.viewmodel.StatisticsContent
 import com.joker.kit.feature.main.viewmodel.StatisticsUiState
 import com.joker.kit.feature.main.viewmodel.StatisticsViewMode
 import com.joker.kit.feature.main.viewmodel.StatisticsViewModel
-import com.joker.kit.core.designsystem.theme.AppTheme
+import com.joker.kit.core.designsystem.theme.AppThemePreview
 import kotlinx.coroutines.flow.collectLatest
 
 @Composable
@@ -271,7 +271,7 @@ private fun StatisticsScreenPreview() {
             PieChartSlice("兼职", 500f)
         )
     )
-    AppTheme {
+    AppThemePreview {
         StatisticsScreen(
             uiState = StatisticsUiState.Content(data = mockContent),
             snackbarHostState = remember { SnackbarHostState() },
